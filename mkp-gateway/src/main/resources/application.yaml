@@ -37,6 +37,14 @@ spring:
           uri: lb://mkp-post
           predicates:
             - Path=/api/post/**
+        - id: mkp-checkin
+          uri: lb://mkp-post
+          predicates:
+            - Path=/api/checkin/**
+        - id: mkp-place
+          uri: lb://mkp-post
+          predicates:
+            - Path=/api/place/**
         - id: mkp-chat
           uri: lb://mkp-chat
           predicates:

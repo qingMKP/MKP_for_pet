@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.mkp.chatbot.mapper.ChatbotKnowledgeMapper;
 import com.mkp.chatbot.service.doc.ChunkRetrievalService;
 import com.mkp.chatbot.service.react.ReActContext;
+import com.mkp.chatbot.service.react.CallerIdentity;
 import com.mkp.chatbot.service.react.Tool;
 import com.mkp.chatbot.service.vector.KnowledgeMatch;
 import com.mkp.chatbot.service.vector.KnowledgeVectorStore;
@@ -79,7 +80,7 @@ public class KnowledgeBaseTool implements Tool {
     }
 
     @Override
-    public String execute(Map<String, Object> parameters, ReActContext context) {
+    public String execute(Map<String, Object> parameters, ReActContext context, CallerIdentity caller) {
         String keyword = parameters.get("keyword") != null
                 ? parameters.get("keyword").toString() : "";
 

@@ -44,4 +44,4 @@ springdoc:
 # 服务间内部接口令牌（/internal/** 不经网关，用它做最小防护；mkp-pet 那边配同一个值）
 mkp:
   internal:
-    token: mkp-internal-dev-token
+    token: ${MKP_INTERNAL_TOKEN:mkp-internal-dev-token}

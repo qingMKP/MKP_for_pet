@@ -68,4 +68,4 @@ mkp:
   chat:
     base-url: http://localhost:8084   # 服务间内部调用 mkp-chat（不经网关、不依赖服务发现）
   internal:
-    token: mkp-internal-dev-token     # mkp-chat 内部接口校验令牌，两边必须一致
+    token: ${MKP_INTERNAL_TOKEN:mkp-internal-dev-token}   # 服务间 /internal/** 校验令牌，各服务必须一致

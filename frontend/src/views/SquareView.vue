@@ -21,7 +21,7 @@
         </div>
 
         <div class="s-top-right">
-          <div class="s-search">
+          <div v-if="view === 'feed'" class="s-search">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
             <input
               ref="searchRef"
@@ -33,7 +33,7 @@
             />
             <kbd aria-hidden="true">/</kbd>
           </div>
-          <button class="s-btn-post" type="button" @click="openComposer">
+          <button v-if="view === 'feed'" class="s-btn-post" type="button" @click="openComposer">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
             发动态
           </button>
@@ -49,8 +49,23 @@
     </header>
 
     <main id="s-main" class="s-main">
+      <!-- ===== 板块切换：动态 / 打卡 / 地图 ===== -->
+      <nav class="s-views" aria-label="广场板块">
+        <button
+          v-for="v in views"
+          :key="v.key"
+          class="s-view"
+          type="button"
+          :aria-pressed="view === v.key"
+          @click="selectView(v.key)"
+        >
+          <span class="s-view-ico" aria-hidden="true">{{ v.icon }}</span>
+          <span>{{ v.label }}</span>
+        </button>
+      </nav>
+
       <!-- ===== Hero 文案卡 + 精选画廊 3D 轮播 ===== -->
-      <section v-show="tab === 'community'" class="s-hero" aria-label="社区主视觉">
+      <section v-show="view === 'feed' && tab === 'community'" class="s-hero" aria-label="社区主视觉">
         <div class="s-hero-card" data-mkp-reveal>
           <div>
             <p class="s-eyebrow">Curated for pet lovers</p>
@@ -84,7 +99,7 @@
       </section>
 
       <!-- ===== 帖子流 ===== -->
-      <section class="s-section" aria-label="社区帖子">
+      <section v-show="view === 'feed'" class="s-section" aria-label="社区帖子">
         <div class="s-sec-head" data-mkp-reveal>
           <h2 class="s-sec-title">{{ secTitle }}</h2>
           <div class="s-tabs" role="tablist" aria-label="视图切换">
@@ -160,6 +175,12 @@
           </div>
         </div>
       </section>
+
+      <!-- ===== 打卡挑战 ===== -->
+      <CheckinBoard v-if="view === 'checkin'" />
+
+      <!-- ===== 宠物友好地图 ===== -->
+      <PlaceMap v-else-if="view === 'map'" />
     </main>
 
     <!-- ===== 页脚 ===== -->
@@ -222,6 +243,8 @@ import { getPostList, likePost, createPost, uploadPostImages, deletePost, search
 import { fmtTime } from '../utils/constants'
 import { toastSuccess } from '../utils/toast'
 import GalleryWall from '../components/GalleryWall.vue'
+import CheckinBoard from '../components/CheckinBoard.vue'
+import PlaceMap from '../components/PlaceMap.vue'
 
 /* ================================================================
    社交广场（桌面端）
@@ -252,6 +275,8 @@ const nav = [
 
 /* ---------------- 页面状态 ---------------- */
 const tab = ref('community') // community | mine | drafts
+/* 广场三大板块：动态 / 打卡 / 地图 */
+const view = ref('feed') // feed | checkin | map
 const kind = ref('all')
 const sort = ref('latest')
 const query = ref('')
@@ -275,6 +300,16 @@ const tabs = [
   { key: 'mine', label: '我的发布' },
   { key: 'drafts', label: '草稿箱' }
 ]
+const views = [
+  { key: 'feed', label: '社区动态', icon: '🐾' },
+  { key: 'checkin', label: '打卡挑战', icon: '🔥' },
+  { key: 'map', label: '友好地图', icon: '🗺️' }
+]
+
+function selectView (key) {
+  view.value = key
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
 const kinds = [
   { key: 'all', label: '全部帖子' },
   { key: 'img', label: '有图分享' },
@@ -750,6 +785,43 @@ const PostCard = {
 .mkp-square h1, .mkp-square h2, .mkp-square h3 { color: var(--mkp-ink); }
 .mkp-square button { font-family: inherit; }
 
+/* ---------- 0. 板块切换（动态 / 打卡 / 地图） ---------- */
+.s-views {
+  width: fit-content;
+  max-width: calc(100% - 64px);
+  margin: 22px auto 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  background: #fff;
+  border: 1px solid var(--mkp-line);
+  border-radius: 999px;
+  box-shadow: var(--mkp-sh1);
+}
+.s-view {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 20px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--mkp-ink3);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color .2s var(--mkp-ease), background .2s var(--mkp-ease), box-shadow .2s var(--mkp-ease);
+}
+.s-view:hover { color: var(--mkp-ink); background: var(--mkp-surface2); }
+.s-view[aria-pressed='true'] {
+  background: var(--mkp-ink);
+  color: #fff;
+  box-shadow: 0 6px 16px rgba(28, 24, 19, .18);
+}
+.s-view-ico { font-size: 14px; line-height: 1; }
+
 /* ---------- 1. 顶栏（纯白，与米白页面底色区分） ---------- */
 .s-top {
   position: sticky;
@@ -1111,6 +1183,8 @@ const PostCard = {
 }
 @media (max-width: 860px) {
   .s-top-inner, .s-hero, .s-section, .s-foot-inner { width: calc(100% - 36px); }
+  .s-views { max-width: calc(100% - 36px); overflow-x: auto; }
+  .s-view { padding: 8px 14px; font-size: 12.5px; }
   .s-search input { width: 170px; }
   .s-search input:focus { width: 200px; }
   .s-grid { grid-template-columns: 1fr; }

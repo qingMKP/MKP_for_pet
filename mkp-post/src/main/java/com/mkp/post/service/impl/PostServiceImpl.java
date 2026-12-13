@@ -174,12 +174,29 @@ public class PostServiceImpl implements PostService {
                 .eq(Post::getStatus, 1)
                 .orderByDesc(Post::getLikeCount)
                 .last("LIMIT 5"));
+        return R.ok(toChatbotVOs(posts));
+    }
 
+    @Override
+    public R<List<ChatbotPostVO>> myPosts(Long userId, Integer limit) {
+        if (userId == null) {
+            return R.ok(List.of());
+        }
+        int size = (limit == null || limit <= 0 || limit > 50) ? 10 : limit;
+        List<Post> posts = postMapper.selectList(new LambdaQueryWrapper<Post>()
+                .eq(Post::getUserId, userId)
+                .eq(Post::getStatus, 1)
+                .orderByDesc(Post::getCreateTime)
+                .last("LIMIT " + size));
+        return R.ok(toChatbotVOs(posts));
+    }
+
+    private List<ChatbotPostVO> toChatbotVOs(List<Post> posts) {
         List<ChatbotPostVO> result = new ArrayList<>();
         for (Post post : posts) {
             ChatbotPostVO vo = new ChatbotPostVO();
             vo.setId(post.getId());
-            String content = post.getContent();
+            String content = post.getContent() == null ? "" : post.getContent();
             vo.setContent(content.length() > 100 ? content.substring(0, 100) + "..." : content);
             vo.setLikeCount(post.getLikeCount());
             String images = post.getImages();
@@ -188,7 +205,7 @@ public class PostServiceImpl implements PostService {
             }
             result.add(vo);
         }
-        return R.ok(result);
+        return result;
     }
 
     // ==================== Admin ====================

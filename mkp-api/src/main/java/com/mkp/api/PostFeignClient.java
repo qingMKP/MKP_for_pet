@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.List;
 
-@FeignClient(name = "mkp-post", path = "/api/post", fallback = PostFeignClientFallback.class)
+@FeignClient(name = "mkp-post", contextId = "postFeignClient", path = "/api/post", fallback = PostFeignClientFallback.class)
 public interface PostFeignClient {
 
     @GetMapping("/feign/search")

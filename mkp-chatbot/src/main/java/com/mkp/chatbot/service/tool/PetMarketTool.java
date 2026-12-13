@@ -2,6 +2,7 @@ package com.mkp.chatbot.service.tool;
 
 import com.mkp.api.PostingFeignClient;
 import com.mkp.chatbot.service.react.ReActContext;
+import com.mkp.chatbot.service.react.CallerIdentity;
 import com.mkp.chatbot.service.react.Tool;
 import com.mkp.common.constant.TradeConstants;
 import com.mkp.common.dto.PostingVO;
@@ -48,7 +49,7 @@ public class PetMarketTool implements Tool {
     }
 
     @Override
-    public String execute(Map<String, Object> parameters, ReActContext context) {
+    public String execute(Map<String, Object> parameters, ReActContext context, CallerIdentity caller) {
         Integer category = parseCategory(parameters.get("category"));
         String keyword = parameters.get("keyword") != null
                 ? parameters.get("keyword").toString().trim() : "";

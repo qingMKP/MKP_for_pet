@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.List;
 
-@FeignClient(name = "mkp-pet", path = "/api/posting", fallback = PostingFeignClientFallback.class)
+@FeignClient(name = "mkp-pet", contextId = "postingFeignClient", path = "/api/posting", fallback = PostingFeignClientFallback.class)
 public interface PostingFeignClient {
 
     @GetMapping("/list")

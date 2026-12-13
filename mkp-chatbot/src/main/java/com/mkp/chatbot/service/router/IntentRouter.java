@@ -30,7 +30,9 @@ public class IntentRouter {
         KNOWLEDGE(Set.of("search_knowledge")),
         COMMUNITY(Set.of("search_posts")),
         MARKET(Set.of("search_market_posts")),
-        MIXED(Set.of("search_knowledge", "search_posts", "search_market_posts")),
+        PERSONAL(Set.of("search_my_orders", "search_my_posts")),
+        MIXED(Set.of("search_knowledge", "search_posts", "search_market_posts",
+                "search_my_orders", "search_my_posts")),
         CHITCHAT(Set.of());
 
         private final Set<String> toolNames;
@@ -50,6 +52,8 @@ public class IntentRouter {
     private static final Map<Intent, List<String>> RULES = new LinkedHashMap<>();
 
     static {
+        RULES.put(Intent.PERSONAL, List.of("我的订单", "我的单", "我买的", "我卖的", "我卖出的",
+                "我的帖子", "我发的帖", "我发布的", "我的寄养"));
         RULES.put(Intent.MARKET, List.of("寄养", "领养", "出售", "转让", "多少钱", "价格", "同城", "买一只", "收一只"));
         RULES.put(Intent.COMMUNITY, List.of("帖子", "社区", "大家", "有没有人", "分享", "经验", "案例", "评论"));
         RULES.put(Intent.KNOWLEDGE, List.of("怎么", "如何", "能吃", "不能吃", "症状", "疫苗", "驱虫", "喂养",
@@ -63,6 +67,7 @@ public class IntentRouter {
             community - 站内帖子、经验分享、社区讨论
             market - 寄养、领养、出售、购买、价格
             mixed - 同时涉及两类以上
+            personal - 用户自己的订单、自己发布的帖子
             chitchat - 打招呼、感谢、闲聊""";
 
     private static final long CLASSIFY_TIMEOUT_MS = 1500L;
@@ -96,6 +101,12 @@ public class IntentRouter {
         });
 
         // “你好，帮我找下寄养”这类问候+正事，不把问候算作一个意图
+        // “我的xx”已经限定了数据范围，去掉市场/社区这两个泛意图，避免误挂公共检索工具
+        if (hits.contains(Intent.PERSONAL)) {
+            hits.remove(Intent.MARKET);
+            hits.remove(Intent.COMMUNITY);
+        }
+
         if (hits.size() > 1) {
             hits.remove(Intent.CHITCHAT);
         }
@@ -143,6 +154,7 @@ public class IntentRouter {
             case "community", "posts", "社区", "帖子" -> Intent.COMMUNITY;
             case "market", "寄养", "交易", "购买" -> Intent.MARKET;
             case "chitchat", "闲聊" -> Intent.CHITCHAT;
+            case "personal", "个人", "我的" -> Intent.PERSONAL;
             default -> Intent.MIXED;
         };
     }
@@ -166,6 +178,9 @@ public class IntentRouter {
         }
         if (text.contains("chitchat") || text.contains("闲聊")) {
             return Intent.CHITCHAT;
+        }
+        if (text.contains("personal") || text.contains("个人") || text.contains("我的")) {
+            return Intent.PERSONAL;
         }
         return Intent.MIXED;
     }

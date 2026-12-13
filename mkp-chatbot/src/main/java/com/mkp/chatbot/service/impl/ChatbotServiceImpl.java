@@ -14,6 +14,7 @@ import com.mkp.chatbot.service.planner.LightweightPlanner.Step;
 import com.mkp.chatbot.service.planner.Scratchpad;
 import com.mkp.chatbot.service.planner.StepResult;
 import com.mkp.chatbot.service.react.ReActContext;
+import com.mkp.chatbot.service.react.CallerIdentity;
 import com.mkp.chatbot.service.router.IntentRouter;
 import com.mkp.chatbot.service.react.ToolRegistry;
 import com.mkp.chatbot.service.tool.ChatbotTools;
@@ -115,6 +116,17 @@ public class ChatbotServiceImpl implements ChatbotService {
 
     // ==================== 核心问答（同步版） ====================
 
+    /**
+     * 组装本次请求的调用者身份，写入 ToolContext 供工具做数据隔离。
+     */
+    private CallerIdentity currentCaller(Long conversationId) {
+        return new CallerIdentity(
+                UserContext.getUserId(),
+                conversationId,
+                UserContext.getChannel(),
+                UserContext.getRole());
+    }
+
     @Override
     public R<ChatbotReplyVO> ask(String question, Long conversationId) {
         if (question == null || question.isBlank()) {
@@ -157,7 +169,7 @@ public class ChatbotServiceImpl implements ChatbotService {
                     .system(buildSystemPrompt(routing.intent().toolNames()))
                     .user(question)
                     .toolCallbacks(filterToolCallbacks(routing.intent()))
-                    .toolContext(Map.of("mkpContext", context))
+                    .toolContext(Map.of("caller", currentCaller(conversationId), "turnOutput", context))
                     .call()
                     .content();
         } catch (Exception e) {
@@ -232,7 +244,6 @@ public class ChatbotServiceImpl implements ChatbotService {
             IntentRouter.RoutingResult routing = intentRouter.route(question);
             log.info("意图路由：intent={} source={} cost={}ms question={}",
                     routing.intent(), routing.source(), routing.costMs(), question);
-            sendEvent(emitter, "think", Map.of("content", "正在分析问题…"));
 
             // 多意图才做全局规划：规划 → 分步执行 → 一次性流式汇总；规划不可用则回退单轮
             String answer = null;
@@ -373,7 +384,7 @@ public class ChatbotServiceImpl implements ChatbotService {
             if (!stateBlock.isBlank()) {
                 log.info("第{}步携带已知信息: {}", index, stateBlock.replace("\n", " "));
             }
-            StepResult result = runStep(step, question, stateBlock, context, emitter);
+            StepResult result = runStep(step, question, stateBlock, context, emitter, conversationId);
             if (result.answer() != null && !result.answer().isBlank()) {
                 evidence.append("【").append(intentLabel(step.intent())).append("】")
                         .append(stepText(step, question)).append("\n")
@@ -394,7 +405,7 @@ public class ChatbotServiceImpl implements ChatbotService {
      * 执行单个子任务：非流式调用，只挂该子任务对应的一类工具，工具事件照常推给前端。
      */
     private StepResult runStep(Step step, String question, String stateBlock,
-                               ReActContext context, SseEmitter emitter) {
+                               ReActContext context, SseEmitter emitter, Long conversationId) {
         String task = stepText(step, question);
         String userText = stateBlock.isBlank() ? "当前子任务：" + task : stateBlock + "\n当前子任务：" + task;
         try {
@@ -402,7 +413,7 @@ public class ChatbotServiceImpl implements ChatbotService {
                     .system(STEP_SYSTEM_PROMPT)
                     .user(userText)
                     .toolCallbacks(observableCallbacks(step.intent(), emitter))
-                    .toolContext(Map.of("mkpContext", context))
+                    .toolContext(Map.of("caller", currentCaller(conversationId), "turnOutput", context))
                     .call()
                     .content();
             return StepResult.fromRaw(raw);
@@ -428,7 +439,7 @@ public class ChatbotServiceImpl implements ChatbotService {
                 .system(systemPrompt)
                 .user(question)
                 .toolCallbacks(toolCallbacks)
-                .toolContext(Map.of("mkpContext", context))
+                .toolContext(Map.of("caller", currentCaller(conversationId), "turnOutput", context))
                 .stream()
                 .chatResponse()
                 .subscribe(response -> {
@@ -436,6 +447,17 @@ public class ChatbotServiceImpl implements ChatbotService {
                         return;
                     }
                     AssistantMessage output = response.getResult().getOutput();
+
+                    // 思考模式下 DashScope 把推理链逐 chunk 放进 message metadata 的 reasoningContent。
+                    // 有推理内容才发 think 事件；没有时前端不会显示思考框。
+                    Map<String, Object> metadata = output.getMetadata();
+                    if (metadata != null) {
+                        Object reasoning = metadata.get("reasoningContent");
+                        if (reasoning instanceof String rc && !rc.isEmpty()) {
+                            sendEvent(emitter, "think", Map.of("content", rc));
+                        }
+                    }
+
                     String text = output.getText();
                     if (text != null && !text.isEmpty()) {
                         answerBuffer.append(text);
@@ -502,6 +524,7 @@ public class ChatbotServiceImpl implements ChatbotService {
             case COMMUNITY -> "社区帖子";
             case MARKET -> "交易广场";
             case MIXED -> "综合";
+            case PERSONAL -> "个人数据";
             case CHITCHAT -> "闲聊";
         };
     }

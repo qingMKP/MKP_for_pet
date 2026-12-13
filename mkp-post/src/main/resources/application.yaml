@@ -36,6 +36,8 @@ spring:
       max-request-size: 10MB
 
 mkp:
+  internal:
+    token: ${MKP_INTERNAL_TOKEN:mkp-internal-dev-token}   # /internal/** 调用校验令牌，与 chatbot 保持一致
   post-view:
     flush-delay-ms: 5000
   post:

@@ -43,10 +43,12 @@ public class ChatbotController {
         Long userId = UserContext.getUserId();
         String username = UserContext.getUsername();
         String role = UserContext.getRole();
+        String channel = UserContext.getChannel();
         CompletableFuture.runAsync(() -> {
             UserContext.setUserId(userId);
             UserContext.setUsername(username);
             UserContext.setRole(role);
+            UserContext.setChannel(channel);
             try {
                 chatbotService.askStream(question, conversationId, emitter);
             } finally {

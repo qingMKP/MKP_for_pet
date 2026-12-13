@@ -2,6 +2,7 @@ package com.mkp.chatbot.service.tool;
 
 import com.mkp.api.PostFeignClient;
 import com.mkp.chatbot.service.react.ReActContext;
+import com.mkp.chatbot.service.react.CallerIdentity;
 import com.mkp.chatbot.service.react.Tool;
 import com.mkp.common.dto.ChatbotPostVO;
 import com.mkp.common.result.R;
@@ -44,7 +45,7 @@ public class CommunityPostTool implements Tool {
     }
 
     @Override
-    public String execute(Map<String, Object> parameters, ReActContext context) {
+    public String execute(Map<String, Object> parameters, ReActContext context, CallerIdentity caller) {
         String keyword = parameters.get("keyword") != null ?
             parameters.get("keyword").toString() : "";
 

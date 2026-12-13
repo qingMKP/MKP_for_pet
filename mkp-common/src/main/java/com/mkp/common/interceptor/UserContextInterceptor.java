@@ -13,6 +13,7 @@ public class UserContextInterceptor implements HandlerInterceptor {
         String userId = request.getHeader("X-User-Id");
         String username = request.getHeader("X-Username");
         String role = request.getHeader("X-User-Role");
+        String channel = request.getHeader("X-Client-Channel");
 
         if (userId != null && !userId.isEmpty()) {
             UserContext.setUserId(Long.parseLong(userId));
@@ -22,6 +23,9 @@ public class UserContextInterceptor implements HandlerInterceptor {
         }
         if (role != null && !role.isEmpty()) {
             UserContext.setRole(role);
+        }
+        if (channel != null && !channel.isEmpty()) {
+            UserContext.setChannel(channel);
         }
         return true;
     }

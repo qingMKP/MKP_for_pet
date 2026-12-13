@@ -1,6 +1,7 @@
 package com.mkp.chatbot.service.tool;
 
 import com.mkp.chatbot.service.react.ReActContext;
+import com.mkp.chatbot.service.react.CallerIdentity;
 import com.mkp.chatbot.service.react.ToolRegistry;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.model.ToolContext;
@@ -21,7 +22,11 @@ import java.util.Map;
 @Component
 public class ChatbotTools {
 
-    private static final String CONTEXT_KEY = "mkpContext";
+    /** ToolContext 中"本轮产出收集容器"的 key */
+    private static final String TURN_OUTPUT_KEY = "turnOutput";
+
+    /** ToolContext 中"调用者身份"的 key */
+    public static final String CALLER_KEY = "caller";
 
     private final ToolRegistry toolRegistry;
 
@@ -59,10 +64,33 @@ public class ChatbotTools {
         return execute("search_market_posts", params, toolContext);
     }
 
+    @Tool(name = "search_my_orders",
+          description = "查询当前登录用户自己的交易订单。用户提到“我的订单”“我买的”“我卖的”时使用。")
+    public String searchMyOrders(ToolContext toolContext) {
+        return execute("search_my_orders", Map.of(), toolContext);
+    }
+
+    @Tool(name = "search_my_posts",
+          description = "查询当前登录用户自己发布的社区帖子。用户提到“我的帖子”“我发过什么”时使用。")
+    public String searchMyPosts(
+            @ToolParam(description = "可选，按帖子内容关键词过滤", required = false) String keyword,
+            ToolContext toolContext) {
+        Map<String, Object> params = new HashMap<>();
+        if (keyword != null && !keyword.isBlank()) {
+            params.put("keyword", keyword);
+        }
+        return execute("search_my_posts", params, toolContext);
+    }
+
     private String execute(String toolName, Map<String, Object> params, ToolContext toolContext) {
         ReActContext context = resolveContext(toolContext);
+        CallerIdentity caller = callerOf(toolContext);
+        if (caller != null) {
+            log.debug("tool call caller={} conversationId={} channel={} tool={}",
+                    caller.userId(), caller.conversationId(), caller.channel(), toolName);
+        }
         try {
-            return toolRegistry.getTool(toolName).execute(params, context);
+            return toolRegistry.getTool(toolName).execute(params, context, caller);
         } catch (Exception e) {
             log.error("工具执行失败: {}", toolName, e);
             return "工具执行失败: " + e.getMessage();
@@ -71,11 +99,24 @@ public class ChatbotTools {
 
     private ReActContext resolveContext(ToolContext toolContext) {
         if (toolContext != null && toolContext.getContext() != null) {
-            Object value = toolContext.getContext().get(CONTEXT_KEY);
+            Object value = toolContext.getContext().get(TURN_OUTPUT_KEY);
             if (value instanceof ReActContext) {
                 return (ReActContext) value;
             }
         }
         return new ReActContext();
+    }
+
+    /**
+     * 取调用者身份。工具要按用户隔离数据时用它，不要从 @ToolParam 里取 userId。
+     *
+     * @return 调用侧未传时返回 null，由工具自行降级处理
+     */
+    public static CallerIdentity callerOf(ToolContext toolContext) {
+        if (toolContext == null || toolContext.getContext() == null) {
+            return null;
+        }
+        Object value = toolContext.getContext().get(CALLER_KEY);
+        return value instanceof CallerIdentity caller ? caller : null;
     }
 }

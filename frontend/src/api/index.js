@@ -227,3 +227,20 @@ export const adminSetWalletBalance = (data) => api.post('/admin/wallet/set', dat
 
 export const submitReview = (data) => api.post('/review', data)
 export const getUserReviews = (userId) => api.get(`/review/user/${userId}`)
+
+/* 打卡挑战（社交广场子业务） */
+export const getChallenges = () => api.get('/checkin/challenges')
+export const getCheckinOverview = () => api.get('/checkin/overview')
+export const joinChallenge = (id) => api.post(`/checkin/${id}/join`)
+export const doCheckin = (id, data) => api.post(`/checkin/${id}`, data)
+export const getCheckinRank = (id) => api.get(`/checkin/${id}/rank`)
+export const getCheckinDates = (id, limit = 60) =>
+  api.get(`/checkin/${id}/dates`, { params: { limit } })
+
+/* 宠物友好地图（社交广场子业务） */
+export const getPlaceList = (params) => api.get('/place/list', { params })
+export const getPlaceMeta = () => api.get('/place/meta')
+export const getPlaceDetail = (id) => api.get(`/place/${id}`)
+export const createPlace = (data) => api.post('/place', data)
+export const reportPlace = (id, data) => api.post(`/place/${id}/report`, data)
+export const visitPlace = (id) => api.post(`/place/${id}/visit`)

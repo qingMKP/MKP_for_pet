@@ -48,5 +48,5 @@ public interface Tool {
      * @param context    推理上下文（可写入辅助信息）
      * @return 工具执行结果（将作为 Observation 返回给 LLM）
      */
-    String execute(Map<String, Object> parameters, ReActContext context);
+    String execute(Map<String, Object> parameters, ReActContext context, CallerIdentity caller);
 }

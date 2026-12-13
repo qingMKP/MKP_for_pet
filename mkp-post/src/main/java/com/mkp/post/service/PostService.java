@@ -16,6 +16,7 @@ public interface PostService {
     R<Void> deletePost(Long userId, Long postId);
     R<Boolean> toggleLike(Long userId, Long postId);
     R<List<ChatbotPostVO>> searchPosts(String keyword);
+    R<List<ChatbotPostVO>> myPosts(Long userId, Integer limit);
 
     /**
      * 社区广场搜索：按帖子文案 + 作者昵称检索，可叠加「有无配图 / #话题」筛选
