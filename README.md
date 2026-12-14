@@ -95,22 +95,19 @@ flowchart TB
 
 ### 2. 初始化数据库
 
+基础建表脚本在仓库内：
+
 ```bash
 mysql -uroot -p < src/main/resources/MKP.sql
-
-# 增量脚本，按下面顺序执行（后一个依赖前一个建出的表）
-mysql -uroot -p mkp_db < mkp-user/src/main/resources/migration_add_sender_id.sql
-mysql -uroot -p mkp_db < mkp-chatbot/src/main/resources/migration_add_chatbot_memory.sql
-mysql -uroot -p mkp_db < mkp-chatbot/src/main/resources/migration_prompt_template.sql
-mysql -uroot -p mkp_db < mkp-pet/src/main/resources/migration_trade.sql
-mysql -uroot -p mkp_db < mkp-pet/src/main/resources/migration_trade_v2.sql
-mysql -uroot -p mkp_db < mkp-pet/src/main/resources/migration_trade_alter_time.sql
-mysql -uroot -p mkp_db < mkp-pet/src/main/resources/migration_wallet.sql
-mysql -uroot -p mkp_db < mkp-pet/src/main/resources/migration_wallet_legacy.sql
-mysql -uroot -p mkp_db < mkp-pet/src/main/resources/migration_notify_v1.sql
 ```
 
-`mkp-pet/src/main/resources/recon_trade.sql` 是交易对账查询脚本，不需要执行。
+11 个增量迁移脚本（交易四层表、钱包、通知台账、AI 会话与知识库、Prompt 模板等）**不随仓库分发**，统一放在工作区外的 `MKP实验/db/` 目录，执行顺序与每个脚本的作用见该目录下的 `README.md`。需要旧版本时从 git 历史取回：
+
+```bash
+git log --oneline --diff-filter=D -- '*.sql'
+```
+
+交易对账查询脚本 `recon_trade.sql` 也在这个目录里，它只做 `SELECT`，不需要执行。
 
 ### 3. 配置环境变量
 
@@ -174,13 +171,14 @@ MKP/
 ├── mkp-pet/             集市交易、钱包资金、评价
 ├── mkp-pet-service/     宠物养护 AI 建议
 ├── frontend/            Vue 3 前端（含后台管理）
-└── src/main/resources/  MKP.sql 建表脚本
+└── src/main/resources/  MKP.sql 基础建表脚本（增量迁移脚本见仓库外 MKP实验/db/）
 ```
 
 ## 注意事项
 
 - `.env` 已被 `.gitignore` 忽略，不会提交；请以 `.env.example` 为模板创建。
 - 各服务的 `application.yaml` 中，数据库地址（`127.0.0.1:3306`）、用户名（`root`）、Nacos 地址（`127.0.0.1:8848`）为本机默认值写死，换环境需自行修改；只有数据库密码走 `DB_PASSWORD` 环境变量。
+- 数据库增量迁移脚本不随仓库分发，统一在工作区外的 `MKP实验/db/`；仓库内只保留基础建表脚本 `src/main/resources/MKP.sql`。
 - `JWT_SECRET` 未设置时，代码会回退到内置开发默认值，**生产环境必须显式设置**。
 - 目前仅 `mkp-auth` 有单元测试，其余模块无自动化测试。
 
