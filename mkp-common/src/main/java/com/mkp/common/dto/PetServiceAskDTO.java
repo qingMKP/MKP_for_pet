@@ -1,6 +1,8 @@
 package com.mkp.common.dto;
 
 public class PetServiceAskDTO {
+    /** 可选：宠物档案 id。传了就以档案里的数据为准，表单字段会被覆盖 */
+    private Long petProfileId;
     private String species;
     private String breed;
     private Integer ageMonth;
@@ -9,6 +11,8 @@ public class PetServiceAskDTO {
     private String extra;
 
     public String getSpecies() { return species; }
+    public Long getPetProfileId() { return petProfileId; }
+    public void setPetProfileId(Long petProfileId) { this.petProfileId = petProfileId; }
     public void setSpecies(String species) { this.species = species; }
     public String getBreed() { return breed; }
     public void setBreed(String breed) { this.breed = breed; }

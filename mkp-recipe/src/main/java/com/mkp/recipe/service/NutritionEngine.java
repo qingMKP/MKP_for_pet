@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -30,12 +31,6 @@ public class NutritionEngine {
     /** 允许的热量偏差（±20%），超出即判定为不达标 */
     @Value("${mkp.recipe.ai.kcal-tolerance:0.2}")
     private double kcalTolerance;
-
-    @Value("${mkp.recipe.ai.ca-p-min:1.0}")
-    private double caPMin;
-
-    @Value("${mkp.recipe.ai.ca-p-max:2.0}")
-    private double caPMax;
 
     /** 静息能量需求 RER = 70 × 体重(kg)^0.75 */
     public BigDecimal rer(BigDecimal weightKg) {
@@ -80,10 +75,12 @@ public class NutritionEngine {
     }
 
     /**
-     * 汇总食材明细，得出营养结论。
-     * 未匹配到食材库的条目营养值为 null，这里按 0 累加；是否提示由调用方按 matched 字段补 warning。
+     * 汇总食材明细，按物种营养标准给出四项结论：热量 / 蛋白供能比 / 脂肪供能比 / 钙磷比。
+     *
+     * 未匹配到食材库的条目营养值为 null，这里按 0 累加，同时计入 issues 提醒用户
+     * （否则「没算进去」会被误判成「达标」）。
      */
-    public RecipeNutritionVO calc(List<RecipeIngredientDetailVO> items, BigDecimal targetKcal) {
+    public RecipeNutritionVO calc(List<RecipeIngredientDetailVO> items, BigDecimal targetKcal, String species) {
         BigDecimal kcal = BigDecimal.ZERO;
         BigDecimal protein = BigDecimal.ZERO;
         BigDecimal fat = BigDecimal.ZERO;
@@ -91,6 +88,7 @@ public class NutritionEngine {
         BigDecimal calcium = BigDecimal.ZERO;
         BigDecimal phosphorus = BigDecimal.ZERO;
         boolean hasForbidden = false;
+        int unmatched = 0;
 
         if (items != null) {
             for (RecipeIngredientDetailVO item : items) {
@@ -106,9 +104,13 @@ public class NutritionEngine {
                 if (Boolean.TRUE.equals(item.getForbidden())) {
                     hasForbidden = true;
                 }
+                if (!Boolean.TRUE.equals(item.getMatched())) {
+                    unmatched++;
+                }
             }
         }
 
+        NutritionStandard std = NutritionStandard.of(species);
         RecipeNutritionVO vo = new RecipeNutritionVO();
         vo.setTotalKcal(kcal.setScale(1, RoundingMode.HALF_UP));
         vo.setProteinG(protein.setScale(1, RoundingMode.HALF_UP));
@@ -116,6 +118,8 @@ public class NutritionEngine {
         vo.setCarbG(carb.setScale(1, RoundingMode.HALF_UP));
         vo.setCaPRatio(phosphorus.signum() > 0
                 ? calcium.divide(phosphorus, 2, RoundingMode.HALF_UP) : null);
+        vo.setCalciumMg(calcium.setScale(1, RoundingMode.HALF_UP));
+        vo.setPhosphorusMg(phosphorus.setScale(1, RoundingMode.HALF_UP));
         vo.setTargetKcal(targetKcal);
 
         double k = kcal.doubleValue();
@@ -126,23 +130,62 @@ public class NutritionEngine {
             vo.setCarbPct(pct(carb.doubleValue() * 4, k));
         }
 
-        boolean ok = true;
+        // 1) 热量：没有目标热量时不做判定（详情页不携带宠物档案）
+        boolean kcalOk = true;
         if (targetKcal != null && targetKcal.signum() > 0 && k > 0) {
             BigDecimal dev = kcal.subtract(targetKcal).abs()
                     .divide(targetKcal, 4, RoundingMode.HALF_UP);
             vo.setKcalDeviation(dev);
             if (dev.doubleValue() > kcalTolerance) {
-                ok = false;
+                kcalOk = false;
             }
         }
+
+        // 2) 蛋白 / 脂肪供能比：这是「热量达标但营养失衡」的主要拦截点
+        boolean proteinOk = true;
+        boolean fatOk = true;
+        if (k > 0) {
+            double proteinPct = vo.getProteinPct() == null ? 0 : vo.getProteinPct().doubleValue();
+            double fatPct = vo.getFatPct() == null ? 0 : vo.getFatPct().doubleValue();
+            proteinOk = proteinPct >= std.getProteinMin() && proteinPct <= std.getProteinMax();
+            fatOk = fatPct >= std.getFatMin() && fatPct <= std.getFatMax();
+        }
+
+        // 3) 钙磷比（按物种区间）
         BigDecimal caP = vo.getCaPRatio();
-        if (caP != null && (caP.doubleValue() < caPMin || caP.doubleValue() > caPMax)) {
-            ok = false;
+        boolean caPOk = caP == null
+                || (caP.doubleValue() >= std.getCaPMin() && caP.doubleValue() <= std.getCaPMax());
+
+        List<String> issues = new ArrayList<>();
+        if (!kcalOk) {
+            issues.add("总热量 " + vo.getTotalKcal() + " kcal 偏离目标 " + targetKcal + " kcal 超过 "
+                    + Math.round(kcalTolerance * 100) + "%");
+        }
+        if (!proteinOk) {
+            issues.add("蛋白供能比 " + vo.getProteinPct() + "% 不在 " + fmt(std.getProteinMin())
+                    + "~" + fmt(std.getProteinMax()) + "% 区间（" + speciesDesc(species) + "）");
+        }
+        if (!fatOk) {
+            issues.add("脂肪供能比 " + vo.getFatPct() + "% 不在 " + fmt(std.getFatMin())
+                    + "~" + fmt(std.getFatMax()) + "% 区间（" + speciesDesc(species) + "）");
+        }
+        if (!caPOk) {
+            issues.add("钙磷比 " + caP + " 不在 " + fmt(std.getCaPMin())
+                    + "~" + fmt(std.getCaPMax()) + " 区间（" + speciesDesc(species) + "）");
         }
         if (hasForbidden) {
-            ok = false;
+            issues.add("含有宠物禁忌食材");
         }
-        vo.setOk(ok);
+        if (unmatched > 0) {
+            issues.add("有 " + unmatched + " 种食材未收录，营养值未计入，结论可能偏乐观");
+        }
+
+        vo.setKcalOk(kcalOk);
+        vo.setProteinOk(proteinOk);
+        vo.setFatOk(fatOk);
+        vo.setCaPOk(caPOk);
+        vo.setIssues(issues);
+        vo.setOk(issues.isEmpty());
         return vo;
     }
 
@@ -163,9 +206,24 @@ public class NutritionEngine {
             sb.append("；");
         }
         if (vo.getCaPRatio() != null) {
-            sb.append("钙磷比 ").append(vo.getCaPRatio());
+            sb.append("钙磷比 ").append(vo.getCaPRatio()).append("；");
+        }
+        if (vo.getProteinPct() != null) {
+            sb.append("蛋白供能 ").append(vo.getProteinPct()).append("%、脂肪供能 ")
+                    .append(vo.getFatPct()).append("%");
+        }
+        if (vo.getIssues() != null && !vo.getIssues().isEmpty()) {
+            sb.append("；未达标：").append(String.join("；", vo.getIssues()));
         }
         return sb.toString();
+    }
+
+    private String fmt(double v) {
+        return BigDecimal.valueOf(v).stripTrailingZeros().toPlainString();
+    }
+
+    private String speciesDesc(String species) {
+        return species == null || species.isBlank() ? "通用标准" : species + "标准";
     }
 
     private BigDecimal pct(double part, double total) {

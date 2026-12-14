@@ -54,10 +54,13 @@ springdoc:
 
 # 食谱业务参数
 mkp:
+  internal:
+    # 服务间 /internal/** 校验令牌：必须与 mkp-pet-service 配置一致，否则对方读不到宠物档案
+    token: ${MKP_INTERNAL_TOKEN:mkp-internal-dev-token}
   recipe:
     ai:
       enabled: true                 # 关掉后 AI 生成接口直接返回「未开启」，前端仍可手写食谱
-      max-retry: 1                  # 校验不通过时带着原因让模型重写几次
+      max-retry: 2                  # 校验不通过时带着原因让模型重写几次（现共 6 项校验，1 次不够用）
       kcal-tolerance: 0.2           # 总热量允许偏离目标 MER 的比例（±20%）
       ca-p-min: 1.0                 # 钙磷比下限
       ca-p-max: 2.0                 # 钙磷比上限（犬猫通用宽松区间）

@@ -34,4 +34,14 @@ public interface RecipeService {
     R<List<RecipeCommentVO>> comments(Long currentUserId, Long id);
 
     R<RecipeCommentVO> addComment(Long userId, Long id, RecipeCommentSaveDTO dto);
+
+    /* ==================== 后台管理 ==================== */
+
+    /** 全量列表（含草稿与已下架），供后台审核 */
+    R<PageResult<RecipeVO>> adminList(String keyword, Integer status, Integer page, Integer size);
+
+    /** 上/下架与恢复草稿：0=草稿 1=发布 2=下架 */
+    R<Void> adminSetStatus(Long id, Integer status);
+
+    R<Void> adminDelete(Long id);
 }

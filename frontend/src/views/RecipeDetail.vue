@@ -183,6 +183,9 @@ onMounted(load)
                   <li :class="nutrition.ok ? 'is-ok' : 'is-warn'">{{ nutrition.ok ? '营养达标' : '营养未达标，请调整食材比例' }}</li>
                 </ul>
                 <p class="d-note" v-if="data.nutritionNote">{{ data.nutritionNote }}</p>
+                <ul v-if="nutrition.issues && nutrition.issues.length" class="d-issues">
+                  <li v-for="(it, idx) in nutrition.issues" :key="idx">{{ it }}</li>
+                </ul>
                 <p class="d-disclaim">以上为工程计算值，不能替代兽医或处方粮方案。</p>
               </section>
 
@@ -276,6 +279,7 @@ onMounted(load)
 .d-nut-list .is-ok { color: #2f7d43; font-weight: 700; }
 .d-nut-list .is-warn { color: #b4530c; font-weight: 700; }
 .d-note { margin: 0; font-size: 11.5px; color: var(--mkp-ink3); line-height: 1.7; }
+.d-issues { margin: 0; padding: 10px 14px 10px 28px; background: #fff8ec; border-radius: 12px; font-size: 12px; color: #8a5a12; line-height: 1.75; }
 .d-disclaim { margin: 0; font-size: 11px; color: #b09a7c; }
 
 .d-acts { flex-direction: row; flex-wrap: wrap; gap: 8px; }

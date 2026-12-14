@@ -6,7 +6,7 @@ import '../assets/mkp/mkp.css'
 import '../assets/mkp/mkp-pages.css'
 import {
   getRecipeList, generateRecipeByAi,
-  getPetProfiles, createPetProfile
+  getPetProfiles, createPetProfile, getIngredientList
 } from '../api'
 import { toast, toastError } from '../utils/toast'
 
@@ -87,6 +87,20 @@ const aiPurpose = ref('daily')
 const aiExisting = ref('')
 const aiNotes = ref('')
 const aiResult = ref(null)
+/* 只用家里已有的食材：打开后后端会硬约束，模型加料会被移除 */
+const onlyExisting = ref(false)
+const library = ref([])
+
+const existingList = computed(() =>
+  aiExisting.value ? aiExisting.value.split(/[,，、\s]+/).filter(Boolean) : []
+)
+/* 用户填的食材里如果有禁忌项，先在输入处就拦一下 */
+const forbiddenHits = computed(() =>
+  existingList.value.filter((name) => {
+    const ing = library.value.find((x) => x.name === name || (x.alias || '').includes(name))
+    return ing && ing.forbidden === 1
+  })
+)
 
 const creatingProfile = ref(false)
 const newProfile = ref({ name: '', species: '猫', breed: '', ageMonth: '', weightKg: '', neutered: 1, activity: 2 })
@@ -131,15 +145,17 @@ async function saveProfile () {
 
 async function generate () {
   if (!profileId.value) return toastError('请先选择一只宠物')
+  if (onlyExisting.value && !existingList.value.length) {
+    return toastError('打开「只用现有食材」时，请先填写家里有的食材')
+  }
   aiLoading.value = true
   aiResult.value = null
   try {
     aiResult.value = await generateRecipeByAi({
       profileId: profileId.value,
       purpose: aiPurpose.value,
-      existingIngredients: aiExisting.value
-        ? aiExisting.value.split(/[,，、\s]+/).filter(Boolean)
-        : [],
+      existingIngredients: existingList.value,
+      onlyExisting: onlyExisting.value,
       notes: aiNotes.value
     })
   } catch {
@@ -175,7 +191,10 @@ const currentSpecies = computed(() => {
 
 const nutrition = computed(() => aiResult.value?.nutrition)
 
-onMounted(load)
+onMounted(() => {
+  load()
+  getIngredientList().then((rows) => { library.value = rows || [] }).catch(() => { library.value = [] })
+})
 </script>
 
 <template>
@@ -349,6 +368,16 @@ onMounted(load)
               >{{ p.label }}</button>
             </div>
             <label class="fld"><span>家里已有的食材（可选）</span><input v-model="aiExisting" placeholder="如：鸡胸肉、南瓜" /></label>
+            <p v-if="forbiddenHits.length" class="r-warn-inline">
+              注意：{{ forbiddenHits.join('、') }} 属于宠物禁忌食材，配餐时会自动排除。
+            </p>
+            <label class="r-switch">
+              <input v-model="onlyExisting" type="checkbox" />
+              <span>只用家里已有的食材，不要额外加料</span>
+            </label>
+            <p class="r-hint" v-if="onlyExisting">
+              打开后：AI 只能使用上面列出的食材；如果这些食材凑不出达标方案，会告诉你还差多少、建议补哪种食材补多少克。
+            </p>
             <label class="fld"><span>补充要求（可选）</span><input v-model="aiNotes" placeholder="如：不要鱼、要软一点" /></label>
             <button class="btn btn-dark" type="button" :disabled="aiLoading" @click="generate">
               <span v-if="aiLoading" class="sp is-light"></span>
@@ -399,6 +428,38 @@ onMounted(load)
             <ul v-if="aiResult.warnings && aiResult.warnings.length" class="r-warns">
               <li v-for="(w, idx) in aiResult.warnings" :key="idx">{{ w }}</li>
             </ul>
+
+            <!-- 自有食材使用情况 -->
+            <div v-if="aiResult.usedExisting && aiResult.usedExisting.length" class="r-owned">
+              <span class="r-owned-label">用到的自有食材</span>
+              <span v-for="n in aiResult.usedExisting" :key="n" class="r-chip-ok">{{ n }}</span>
+            </div>
+            <ul v-if="aiResult.ignoredExisting && aiResult.ignoredExisting.length" class="r-ignored">
+              <li v-for="(w, idx) in aiResult.ignoredExisting" :key="idx">{{ w }}</li>
+            </ul>
+
+            <!-- 缺口与补充建议：用户最关心的「我现有的够不够、不够该买什么」 -->
+            <div v-if="aiResult.enough === false" class="r-shortage">
+              <div class="r-shortage-head">
+                <b>现有食材还不够</b>
+                <span v-if="aiResult.shortageHints && aiResult.shortageHints.length">
+                  ：{{ aiResult.shortageHints.join('；') }}
+                </span>
+              </div>
+              <template v-if="aiResult.suggestions && aiResult.suggestions.length">
+                <p class="r-hint">建议补充以下食材（按缺口估算，可自行调整）：</p>
+                <ul class="r-sugs">
+                  <li v-for="(s, idx) in aiResult.suggestions" :key="idx">
+                    <b>{{ s.name }}</b>
+                    <span v-if="s.amountG" class="r-sug-amt">约 {{ s.amountG }}g</span>
+                    <span class="r-hint">{{ s.reason }}</span>
+                  </li>
+                </ul>
+              </template>
+            </div>
+            <p v-else-if="aiResult.onlyExisting" class="r-hint r-ok-tip">
+              现有食材已经可以配出达标方案，不需要额外补充。
+            </p>
 
             <button class="btn btn-dark" type="button" @click="useDraft">用这份配方去发布 / 保存</button>
           </div>
@@ -498,6 +559,22 @@ onMounted(load)
 .r-bad { margin-left: 6px; font-size: 10.5px; color: #c0392b; }
 .r-steps { margin: 0; padding-left: 18px; font-size: 12.5px; color: var(--mkp-ink2); line-height: 1.8; }
 .r-warns { margin: 0; padding: 10px 14px 10px 28px; background: #fff8ec; border-radius: 12px; font-size: 12px; color: #8a5a12; line-height: 1.7; }
+
+/* 「只用现有食材」开关与缺口提示 */
+.r-switch { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--mkp-ink2); cursor: pointer; padding: 8px 12px; background: rgba(0,0,0,.03); border-radius: 12px; }
+.r-switch input { width: 15px; height: 15px; accent-color: #1c1813; }
+.r-warn-inline { margin: 0; padding: 8px 12px; background: #fdecea; color: #c0392b; border-radius: 10px; font-size: 12px; }
+
+.r-owned { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12px; }
+.r-owned-label { color: var(--mkp-ink3); margin-right: 2px; }
+.r-chip-ok { padding: 2px 9px; border-radius: 999px; background: #e8f5ea; color: #2f7d43; }
+.r-ignored { margin: 0; padding: 10px 14px 10px 28px; background: #fdecea; border-radius: 12px; font-size: 12px; color: #a13b2f; line-height: 1.7; }
+
+.r-shortage { background: #fff8ec; border: 1px solid #f0dcb4; border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.r-shortage-head { font-size: 12.5px; color: #8a5a12; line-height: 1.7; }
+.r-sugs { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; color: var(--mkp-ink2); }
+.r-sug-amt { margin: 0 6px; color: #9a6412; font-weight: 700; }
+.r-ok-tip { color: #2f7d43; }
 
 @media (max-width: 900px) {
   .r-hero { grid-template-columns: 1fr; }

@@ -32,3 +32,8 @@ springdoc:
     enabled: true
   swagger-ui:
     enabled: true
+
+# 服务间内部接口令牌（读 mkp-recipe 的宠物档案时带上，需与对方配置一致）
+mkp:
+  internal:
+    token: ${MKP_INTERNAL_TOKEN:mkp-internal-dev-token}

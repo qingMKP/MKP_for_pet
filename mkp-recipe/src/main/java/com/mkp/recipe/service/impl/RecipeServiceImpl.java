@@ -27,6 +27,7 @@ import com.mkp.recipe.mapper.RecipeMapper;
 import com.mkp.recipe.service.IngredientService;
 import com.mkp.recipe.service.NutritionEngine;
 import com.mkp.recipe.service.PetProfileService;
+import com.mkp.recipe.service.PortionRule;
 import com.mkp.recipe.service.RecipeService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -57,6 +58,7 @@ public class RecipeServiceImpl implements RecipeService {
     private final NutritionEngine nutritionEngine;
     private final PetProfileService petProfileService;
     private final UserFeignClient userFeignClient;
+    private final PortionRule portionRule;
 
     public RecipeServiceImpl(RecipeMapper recipeMapper,
                              RecipeLikeMapper likeMapper,
@@ -64,7 +66,8 @@ public class RecipeServiceImpl implements RecipeService {
                              IngredientService ingredientService,
                              NutritionEngine nutritionEngine,
                              PetProfileService petProfileService,
-                             UserFeignClient userFeignClient) {
+                             UserFeignClient userFeignClient,
+                             PortionRule portionRule) {
         this.recipeMapper = recipeMapper;
         this.likeMapper = likeMapper;
         this.commentMapper = commentMapper;
@@ -72,6 +75,7 @@ public class RecipeServiceImpl implements RecipeService {
         this.nutritionEngine = nutritionEngine;
         this.petProfileService = petProfileService;
         this.userFeignClient = userFeignClient;
+        this.portionRule = portionRule;
     }
 
     // ==================== 列表 ====================
@@ -144,7 +148,7 @@ public class RecipeServiceImpl implements RecipeService {
                 ingredientService.buildDetails(parseIngredients(recipe.getIngredientsJson()), warnings);
         vo.setIngredients(details);
         // 详情页只展示营养构成与钙磷比结论（目标热量需要宠物档案，列表页不携带）
-        vo.setNutrition(nutritionEngine.calc(details, null));
+        vo.setNutrition(nutritionEngine.calc(details, null, recipe.getSpecies()));
 
         Map<Long, UserVO> authors = fetchUsers(List.of(recipe.getUserId()));
         fillAuthor(vo, authors.get(recipe.getUserId()));
@@ -347,6 +351,48 @@ public class RecipeServiceImpl implements RecipeService {
 
     // ==================== 内部方法 ====================
 
+    // ==================== 后台管理 ====================
+
+    @Override
+    public R<PageResult<RecipeVO>> adminList(String keyword, Integer status, Integer page, Integer size) {
+        int pageNo = (page == null || page < 1) ? 1 : page;
+        int pageSize = (size == null || size < 1) ? 10 : Math.min(size, 100);
+        LambdaQueryWrapper<Recipe> wrapper = new LambdaQueryWrapper<>();
+        if (status != null) {
+            wrapper.eq(Recipe::getStatus, status);
+        }
+        if (keyword != null && !keyword.isBlank()) {
+            wrapper.and(w -> w.like(Recipe::getTitle, keyword)
+                    .or().like(Recipe::getSummary, keyword));
+        }
+        wrapper.orderByDesc(Recipe::getId);
+        Page<Recipe> pg = recipeMapper.selectPage(new Page<>(pageNo, pageSize), wrapper);
+        return R.ok(new PageResult<>(toVOs(pg.getRecords(), null), pg.getTotal(), pageNo, pageSize));
+    }
+
+    @Override
+    public R<Void> adminSetStatus(Long id, Integer status) {
+        if (status == null || (status != 0 && status != 1 && status != 2)) {
+            return R.fail("状态只能是 0（草稿）/ 1（发布）/ 2（下架）");
+        }
+        Recipe recipe = recipeMapper.selectById(id);
+        if (recipe == null) {
+            return R.fail(R.NOT_FOUND, "食谱不存在");
+        }
+        recipe.setStatus(status);
+        recipeMapper.updateById(recipe);
+        return R.ok();
+    }
+
+    @Override
+    public R<Void> adminDelete(Long id) {
+        if (recipeMapper.selectById(id) == null) {
+            return R.fail(R.NOT_FOUND, "食谱不存在");
+        }
+        recipeMapper.deleteById(id);
+        return R.ok();
+    }
+
     private R<RecipeVO> validate(RecipeSaveDTO dto) {
         if (dto == null) {
             return R.fail("参数不能为空");
@@ -383,15 +429,26 @@ public class RecipeServiceImpl implements RecipeService {
         List<RecipeIngredientDetailVO> details =
                 ingredientService.buildDetails(dto.getIngredients(), warnings);
         BigDecimal target = null;
+        PetProfile profile = null;
         if (dto.getProfileId() != null) {
-            PetProfile profile = petProfileService.getOwned(userId, dto.getProfileId());
+            profile = petProfileService.getOwned(userId, dto.getProfileId());
             target = nutritionEngine.targetKcal(profile, dto.getPurpose());
         }
-        RecipeNutritionVO nutrition = nutritionEngine.calc(details, target);
+        RecipeNutritionVO nutrition = nutritionEngine.calc(details, target, dto.getSpecies());
         if (nutrition.getTotalKcal() == null || nutrition.getTotalKcal().signum() <= 0) {
             throw new BizException("食材都没匹配到营养库，无法计算营养，请检查食材名称");
         }
-        nutrition.setOk(nutrition.getOk());
+        // 手工填写的食谱同样要做份量校验：绑定了宠物档案才有体重可比
+        if (profile != null) {
+            List<String> portionIssues = portionRule.check(details, profile.getWeightKg());
+            if (!portionIssues.isEmpty()) {
+                if (nutrition.getIssues() == null) {
+                    nutrition.setIssues(new ArrayList<>());
+                }
+                nutrition.getIssues().addAll(portionIssues);
+                nutrition.setOk(false);
+            }
+        }
         return nutrition;
     }
 

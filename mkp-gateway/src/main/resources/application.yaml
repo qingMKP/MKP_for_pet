@@ -73,3 +73,7 @@ spring:
           uri: lb://mkp-chatbot
           predicates:
             - Path=/api/admin/chatbot/**
+        - id: mkp-admin-recipe
+          uri: lb://mkp-recipe
+          predicates:
+            - Path=/api/admin/recipe/**,/api/admin/ingredient/**

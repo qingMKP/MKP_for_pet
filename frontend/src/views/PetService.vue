@@ -1,9 +1,9 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import MkpTopNav from '../components/MkpTopNav.vue'
 import '../assets/mkp/mkp.css'
 import '../assets/mkp/mkp-pages.css'
-import { getPetAdvice } from '../api'
+import { getPetAdvice, getPetProfiles } from '../api'
 import { toast, toastError } from '../utils/toast'
 
 /* ================================================================
@@ -24,6 +24,28 @@ const form = ref({
 const result = ref('')
 const loading = ref(false)
 
+/* 宠物档案：选了就直接带入，避免每次手填；后端也以档案为准 */
+const profiles = ref([])
+const profileId = ref(null)
+
+function applyProfile () {
+  const p = profiles.value.find((x) => x.id === profileId.value)
+  if (!p) return
+  form.value.species = p.species || form.value.species
+  form.value.breed = p.breed || ''
+  form.value.ageMonth = p.ageMonth ?? ''
+  form.value.weightKg = p.weightKg ?? ''
+  form.value.gender = p.gender ?? 0
+}
+
+onMounted(async () => {
+  try {
+    profiles.value = (await getPetProfiles()) || []
+  } catch {
+    profiles.value = []
+  }
+})
+
 const suggestions = ['如何科学喂养', '疫苗与驱虫安排', '常见疾病预防', '绝育注意事项']
 
 async function submit () {
@@ -35,6 +57,7 @@ async function submit () {
   result.value = ''
   try {
     const advice = await getPetAdvice({
+      petProfileId: profileId.value,
       species: form.value.species,
       breed: form.value.breed,
       ageMonth: form.value.ageMonth === '' ? null : Number(form.value.ageMonth),
@@ -84,6 +107,18 @@ function notifyClinic () {
               </h4>
 
               <div class="form-grid">
+                <label class="fld" style="grid-column: 1 / -1">
+                  <span>选择宠物档案（推荐）</span>
+                  <select v-model="profileId" @change="applyProfile">
+                    <option :value="null">不选择，手动填写下面的信息</option>
+                    <option v-for="p in profiles" :key="p.id" :value="p.id">
+                      {{ p.name }}（{{ p.species }}，{{ p.weightKg }}kg）
+                    </option>
+                  </select>
+                  <small class="arch-hint">
+                    档案里有体重、绝育、过敏与慢性病，建议会更有针对性；还没有档案可在「智能食谱」里建立。
+                  </small>
+                </label>
                 <label class="fld">
                   <span>物种</span>
                   <select v-model="form.species">

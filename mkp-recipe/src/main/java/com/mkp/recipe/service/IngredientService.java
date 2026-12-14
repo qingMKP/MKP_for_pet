@@ -17,4 +17,25 @@ public interface IngredientService {
      * 避免一份食谱因为一个词写错就存不下来。
      */
     List<RecipeIngredientDetailVO> buildDetails(List<RecipeIngredientItem> items, List<String> warnings);
+
+    /* ==================== 后台管理 ==================== */
+
+    R<com.mkp.common.dto.PageResult<Ingredient>> adminList(String keyword, String category,
+                                                          Integer page, Integer size);
+
+    /** id 为空是新增，否则是编辑；名称唯一 */
+    R<Ingredient> save(Long id, Ingredient body);
+
+    R<Void> remove(Long id);
+
+    /* ---------- 给 AI 配餐用的匹配 ---------- */
+
+    /** 按名称/别名在营养库里找一种食材，找不到返回 null */
+    Ingredient findByName(String name);
+
+    /**
+     * 把用户填写的「家里已有食材」映射成营养库条目。
+     * 匹配不上的、以及被标记为禁忌的，会写进 ignored 由上层提示用户。
+     */
+    List<Ingredient> matchExisting(List<String> names, List<String> ignored);
 }

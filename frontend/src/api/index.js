@@ -258,3 +258,17 @@ export const getPetProfiles = () => api.get('/pet-profile/list')
 export const createPetProfile = (data) => api.post('/pet-profile', data)
 export const updatePetProfile = (id, data) => api.put(`/pet-profile/${id}`, data)
 export const deletePetProfile = (id) => api.delete(`/pet-profile/${id}`)
+
+/* admin - 食谱审核 */
+export const adminListRecipes = (page, size, keyword, status) =>
+  api.get('/admin/recipe/list', { params: { page, size, keyword, status } })
+export const adminSetRecipeStatus = (id, status) =>
+  api.put(`/admin/recipe/${id}/status`, null, { params: { status } })
+export const adminDeleteRecipe = (id) => api.delete(`/admin/recipe/${id}`)
+
+/* admin - 食材营养库 */
+export const adminListIngredients = (page, size, keyword, category) =>
+  api.get('/admin/ingredient/list', { params: { page, size, keyword, category } })
+export const adminCreateIngredient = (data) => api.post('/admin/ingredient', data)
+export const adminUpdateIngredient = (id, data) => api.put(`/admin/ingredient/${id}`, data)
+export const adminDeleteIngredient = (id) => api.delete(`/admin/ingredient/${id}`)

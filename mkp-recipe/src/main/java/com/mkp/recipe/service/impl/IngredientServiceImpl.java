@@ -84,6 +84,115 @@ public class IngredientServiceImpl implements IngredientService {
         return result;
     }
 
+    @Override
+    public R<com.mkp.common.dto.PageResult<Ingredient>> adminList(String keyword, String category,
+                                                                 Integer page, Integer size) {
+        int pageNo = (page == null || page < 1) ? 1 : page;
+        int pageSize = (size == null || size < 1) ? 15 : Math.min(size, 100);
+        LambdaQueryWrapper<Ingredient> wrapper = new LambdaQueryWrapper<>();
+        if (category != null && !category.isBlank()) {
+            wrapper.eq(Ingredient::getCategory, category);
+        }
+        if (keyword != null && !keyword.isBlank()) {
+            wrapper.and(w -> w.like(Ingredient::getName, keyword).or().like(Ingredient::getAlias, keyword));
+        }
+        wrapper.orderByAsc(Ingredient::getId);
+        com.baomidou.mybatisplus.extension.plugins.pagination.Page<Ingredient> pg =
+                ingredientMapper.selectPage(
+                        new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(pageNo, pageSize), wrapper);
+        return R.ok(new com.mkp.common.dto.PageResult<>(pg.getRecords(), pg.getTotal(), pageNo, pageSize));
+    }
+
+    @Override
+    public R<Ingredient> save(Long id, Ingredient body) {
+        if (body == null || body.getName() == null || body.getName().isBlank()) {
+            return R.fail("食材名称不能为空");
+        }
+        String name = body.getName().trim();
+        Ingredient same = ingredientMapper.selectOne(new LambdaQueryWrapper<Ingredient>()
+                .eq(Ingredient::getName, name));
+        if (same != null && (id == null || !same.getId().equals(id))) {
+            return R.fail("已存在同名食材：「" + name + "」");
+        }
+        if (body.getForbidden() == null) {
+            body.setForbidden(0);
+        }
+        // 禁忌食材必须写原因：前端是给人看的提示，服务端校验才是真正的兜底
+        if (body.getForbidden() == 1
+                && (body.getForbiddenReason() == null || body.getForbiddenReason().isBlank())) {
+            return R.fail("标记为宠物禁忌食材时必须填写禁忌原因");
+        }
+        if (body.getSpeciesScope() == null || body.getSpeciesScope().isBlank()) {
+            body.setSpeciesScope("all");
+        }
+        body.setName(name);
+
+        if (id == null) {
+            ingredientMapper.insert(body);
+        } else {
+            body.setId(id);
+            ingredientMapper.updateById(body);
+        }
+        return R.ok(body);
+    }
+
+    @Override
+    public R<Void> remove(Long id) {
+        if (ingredientMapper.selectById(id) == null) {
+            return R.fail(R.NOT_FOUND, "食材不存在");
+        }
+        ingredientMapper.deleteById(id);
+        return R.ok();
+    }
+
+    @Override
+    public Ingredient findByName(String name) {
+        if (name == null || name.isBlank()) {
+            return null;
+        }
+        return match(ingredientMapper.selectList(null), name);
+    }
+
+    @Override
+    public List<Ingredient> matchExisting(List<String> names, List<String> ignored) {
+        List<Ingredient> result = new ArrayList<>();
+        if (names == null || names.isEmpty()) {
+            return result;
+        }
+        List<Ingredient> all = ingredientMapper.selectList(null);
+        for (String raw : names) {
+            if (raw == null || raw.isBlank()) {
+                continue;
+            }
+            Ingredient ing = match(all, raw);
+            if (ing == null) {
+                if (ignored != null) {
+                    ignored.add("「" + raw.trim() + "」不在营养库中，已忽略");
+                }
+                continue;
+            }
+            if (ing.getForbidden() != null && ing.getForbidden() == 1) {
+                if (ignored != null) {
+                    ignored.add("「" + ing.getName() + "」是宠物禁忌食材"
+                            + (ing.getForbiddenReason() == null ? "" : "（" + ing.getForbiddenReason() + "）")
+                            + "，已从配餐中排除");
+                }
+                continue;
+            }
+            boolean exists = false;
+            for (Ingredient e : result) {
+                if (e.getId().equals(ing.getId())) {
+                    exists = true;
+                    break;
+                }
+            }
+            if (!exists) {
+                result.add(ing);
+            }
+        }
+        return result;
+    }
+
     /** 每 100g 营养值 × 克数 / 100 */
     private BigDecimal scale(BigDecimal per100, BigDecimal amountG) {
         if (per100 == null) {

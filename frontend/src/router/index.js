@@ -92,7 +92,9 @@ const routes = [
       { path: 'users', name: 'AdminUsers', component: () => import('../views/admin/UserManage.vue') },
       { path: 'posts', name: 'AdminPosts', component: () => import('../views/admin/PostManage.vue') },
       { path: 'comments', name: 'AdminComments', component: () => import('../views/admin/CommentManage.vue') },
-      { path: 'knowledge', name: 'AdminKnowledge', component: () => import('../views/admin/KnowledgeManage.vue') }
+      { path: 'knowledge', name: 'AdminKnowledge', component: () => import('../views/admin/KnowledgeManage.vue') },
+      { path: 'recipes', name: 'AdminRecipes', component: () => import('../views/admin/RecipeManage.vue') },
+      { path: 'ingredients', name: 'AdminIngredients', component: () => import('../views/admin/IngredientManage.vue') }
     ]
   }
 ]

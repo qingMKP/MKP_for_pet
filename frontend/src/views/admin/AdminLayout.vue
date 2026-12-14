@@ -20,7 +20,9 @@ const nav = [
   { path: '/admin/users', label: '用户管理', icon: 'users' },
   { path: '/admin/posts', label: '帖子管理', icon: 'file-text' },
   { path: '/admin/comments', label: '评论管理', icon: 'message' },
-  { path: '/admin/knowledge', label: '知识库', icon: 'database' }
+  { path: '/admin/knowledge', label: '知识库', icon: 'database' },
+  { path: '/admin/recipes', label: '食谱审核', icon: 'file-text' },
+  { path: '/admin/ingredients', label: '食材库', icon: 'database' }
 ]
 
 function isActive(path) {
