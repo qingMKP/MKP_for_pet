@@ -1,0 +1,63 @@
+server:
+  port: 8088
+
+spring:
+  application:
+    name: mkp-recipe
+  datasource:
+    url: jdbc:mysql://127.0.0.1:3306/mkp_db?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+    username: root
+    password: ${DB_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    type: com.alibaba.druid.pool.DruidDataSource
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 127.0.0.1:8848
+        ip: 127.0.0.1
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 10MB
+  # AI：模型只负责「创意」，热量与营养值一律由营养引擎按食材库计算
+  ai:
+    model:
+      chat: dashscope
+    dashscope:
+      api-key: ${DASHSCOPE_API_KEY}
+      chat:
+        options:
+          model: qwen-plus
+          temperature: 0.4          # 食谱生成要稳定输出 JSON，温度比闲聊低
+          max-tokens: 2000
+
+oss:
+  endpoint: oss-cn-beijing.aliyuncs.com
+  bucket-name: ${OSS_BUCKET_NAME}
+  access-key-id: ${OSS_ACCESS_KEY_ID}
+  access-key-secret: ${OSS_ACCESS_KEY_SECRET}
+
+mybatis-plus:
+  global-config:
+    db-config:
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+  configuration:
+    map-underscore-to-camel-case: true
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+
+# 食谱业务参数
+mkp:
+  recipe:
+    ai:
+      enabled: true                 # 关掉后 AI 生成接口直接返回「未开启」，前端仍可手写食谱
+      max-retry: 1                  # 校验不通过时带着原因让模型重写几次
+      kcal-tolerance: 0.2           # 总热量允许偏离目标 MER 的比例（±20%）
+      ca-p-min: 1.0                 # 钙磷比下限
+      ca-p-max: 2.0                 # 钙磷比上限（犬猫通用宽松区间）

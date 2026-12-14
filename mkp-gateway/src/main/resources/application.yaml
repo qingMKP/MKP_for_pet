@@ -53,6 +53,10 @@ spring:
           uri: lb://mkp-pet-service
           predicates:
             - Path=/api/pet-service/**
+        - id: mkp-recipe
+          uri: lb://mkp-recipe
+          predicates:
+            - Path=/api/recipe/**,/api/pet-profile/**,/api/ingredient/**
         - id: mkp-admin-pet
           uri: lb://mkp-pet
           predicates:

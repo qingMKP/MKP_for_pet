@@ -20,6 +20,7 @@
         <module>mkp-chatbot</module>
         <module>mkp-pet</module>
         <module>mkp-pet-service</module>
+        <module>mkp-recipe</module>
     </modules>
 
     <properties>

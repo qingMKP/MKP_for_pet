@@ -30,6 +30,7 @@ const nav = [
   { to: '/square', label: '社交广场' },
   { to: '/market', label: '交易市场' },
   { to: '/trades', label: '我的交易' },
+  { to: '/recipe', label: '智能食谱' },
   { to: '/assistant', label: '智能助手' },
   { to: '/pet-service', label: '宠物服务' }
 ]

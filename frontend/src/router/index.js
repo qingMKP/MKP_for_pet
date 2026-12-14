@@ -37,6 +37,22 @@ const routes = [
     name: 'PetService',
     component: () => import('../views/PetService.vue')
   },
+  /* ===== 智能食谱节点：分享自制食谱 + AI 营养配餐 ===== */
+  {
+    path: '/recipe',
+    name: 'Recipe',
+    component: () => import('../views/RecipeList.vue')
+  },
+  {
+    path: '/recipe/publish',
+    name: 'RecipePublish',
+    component: () => import('../views/RecipePublish.vue')
+  },
+  {
+    path: '/recipe/:id',
+    name: 'RecipeDetail',
+    component: () => import('../views/RecipeDetail.vue')
+  },
   {
     path: '/assistant',
     name: 'Assistant',

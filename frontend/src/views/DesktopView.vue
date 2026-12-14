@@ -97,6 +97,7 @@ const nav = [
   { to: '/square', label: '社交广场' },
   { to: '/market', label: '交易市场' },
   { to: '/trades', label: '我的交易' },
+  { to: '/recipe', label: '智能食谱' },
   { to: '/assistant', label: '智能助手' },
   { to: '/pet-service', label: '宠物服务' }
 ]
@@ -104,6 +105,7 @@ const nav = [
 const cards = [
   { to: '/square', label: '社交广场', sub: '去广场逛逛', img: '/mkp/home/p06.jpg', alt: '夕阳下遛狗的温馨照片' },
   { to: '/market', label: '交易市场', sub: '寄养与出售信息', img: '/mkp/home/p08.jpg', alt: '可爱的宠物照片' },
+  { to: '/recipe', label: '智能食谱', sub: '分享与 AI 配餐', img: '/mkp/home/p03.jpg', alt: '宠物进食的照片' },
   { to: '/assistant', label: '智能助手', sub: '向助手提问', img: '/mkp/home/p09.jpg', alt: '毛茸茸的宠物照片' },
   { to: '/pet-service', label: '宠物服务', sub: '预约服务', img: '/mkp/home/p05.jpg', alt: '与宠物在户外玩耍的照片' }
 ]
@@ -266,6 +268,5 @@ onBeforeUnmount(() => {
   .d-top { padding: 12px 16px; }
 }
 </style>
-
 
 

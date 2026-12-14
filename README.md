@@ -2,8 +2,8 @@
 
 一个基于 **Spring Cloud 微服务 + Vue 3** 的宠物社区平台，覆盖内容社区、托管交易与 AI 助手三大板块。
 
-- **后端**：8 个可独立部署的微服务 + 2 个公共模块，JDK 21 / Spring Boot 3.5 / Spring Cloud 2025 / Spring Cloud Alibaba 2025 / Nacos
-- **前端**：Vue 3 + Vite + Element Plus + ECharts，共 21 个页面（含 6 个后台管理页）
+- **后端**：9 个可独立部署的微服务 + 2 个公共模块，JDK 21 / Spring Boot 3.5 / Spring Cloud 2025 / Spring Cloud Alibaba 2025 / Nacos
+- **前端**：Vue 3 + Vite + Element Plus + ECharts，共 24 个页面（含 6 个后台管理页）
 - **中间件**：MySQL 8 / Redis 7（缓存与计数）/ Milvus 3.0（向量库）/ Elasticsearch 7.17 + IK / 阿里云 OSS
 - **AI**：Spring AI 1.1 + Spring AI Alibaba 1.1（DashScope / Qwen）、ChatClient + 原生工具调用、DashScope text-embedding-v3（1024 维）+ Milvus HNSW 向量检索（父子块 + FAQ 双集合）
 
@@ -16,6 +16,7 @@
 | 好友与私信 | 好友关系、会话消息、未读通知 |
 | 托管交易 | 发布（寄养 / 出售）、申请与接受、订单状态机、钱包（可用 + 冻结）、支付 / 退款流水、评价、交易广场 SSE 实时刷新 |
 | 宠物服务 | 按物种 / 品种 / 月龄 / 体重生成 AI 养护建议 |
+| 智能食谱 | 宠物档案、食材营养库、自制食谱分享（点赞/收藏/评论）、AI 营养配餐（营养引擎校验 + 禁忌拦截） |
 | AI 助手 | Spring AI Alibaba（Qwen + DashScope Embedding）、原生工具调用（知识库 / 社区 / 集市）、SSE 流式输出、RAG 语义检索、Prompt 模板管理 |
 | 后台管理 | 仪表盘、用户、帖子、评论、知识库、Prompt 模板 |
 
@@ -77,6 +78,7 @@ flowchart TB
 | `mkp-chatbot` | 8085 | AI 助手：Spring AI ChatClient、`@Tool` 工具、RAG、Prompt 模板 | Qwen 对话 + DashScope 向量化；Milvus 父子块向量检索 + 多级降级 |
 | `mkp-pet` | 8086 | 发布单 / 申请 / 托管订单 / 钱包资金 / 评价 / 交易广场 SSE | 7 态订单状态机 + CAS 条件更新 |
 | `mkp-pet-service` | 8087 | 宠物养护 AI 建议 | Spring AI ChatClient + Qwen（可切 DeepSeek） |
+| `mkp-recipe` | 8088 | 智能食谱：宠物档案 / 食材营养库 / 食谱分享 / AI 配餐 | RER-MER 营养引擎（纯规则）+ 模型出创意、系统算营养与禁忌校验 |
 
 ## 快速开始
 
@@ -170,6 +172,7 @@ MKP/
 ├── mkp-chatbot/         AI 助手（Spring AI / RAG / Prompt 模板）
 ├── mkp-pet/             集市交易、钱包资金、评价
 ├── mkp-pet-service/     宠物养护 AI 建议
+├── mkp-recipe/          智能食谱：档案、食材库、食谱分享、AI 配餐
 ├── frontend/            Vue 3 前端（含后台管理）
 └── src/main/resources/  MKP.sql 基础建表脚本（增量迁移脚本见仓库外 MKP实验/db/）
 ```

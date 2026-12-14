@@ -227,3 +227,34 @@ export const adminSetWalletBalance = (data) => api.post('/admin/wallet/set', dat
 
 export const submitReview = (data) => api.post('/review', data)
 export const getUserReviews = (userId) => api.get(`/review/user/${userId}`)
+
+/* ==================== 智能食谱 ====================
+   - 分享：列表 / 详情 / 发布 / 点赞 / 收藏 / 评论
+   - AI 配餐：必须绑定宠物档案（营养计算需要体重与绝育状态）
+   - 营养值全部由后端营养引擎按食材库计算，前端只负责展示            */
+export const getRecipeList = (params) => api.get('/recipe/list', { params })
+export const getRecipeDetail = (id) => api.get(`/recipe/${id}`)
+export const createRecipe = (data) => api.post('/recipe', data)
+export const updateRecipe = (id, data) => api.put(`/recipe/${id}`, data)
+export const deleteRecipe = (id) => api.delete(`/recipe/${id}`)
+export const likeRecipe = (id) => api.post(`/recipe/${id}/like`)
+export const favoriteRecipe = (id) => api.post(`/recipe/${id}/favorite`)
+export const getRecipeComments = (id) => api.get(`/recipe/${id}/comments`)
+export const addRecipeComment = (id, content) => api.post(`/recipe/${id}/comments`, { content })
+export const uploadRecipeImages = (files) => {
+  const formData = new FormData()
+  files.forEach(f => formData.append('files', f))
+  return api.post('/recipe/image/upload', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' }
+  })
+}
+export const generateRecipeByAi = (data) => api.post('/recipe/ai/generate', data)
+
+/* 食材营养库（发布表单做联想与禁忌提示） */
+export const getIngredientList = (params) => api.get('/ingredient/list', { params })
+
+/* 宠物档案（食谱 / AI 配餐的前置数据） */
+export const getPetProfiles = () => api.get('/pet-profile/list')
+export const createPetProfile = (data) => api.post('/pet-profile', data)
+export const updatePetProfile = (id, data) => api.put(`/pet-profile/${id}`, data)
+export const deletePetProfile = (id) => api.delete(`/pet-profile/${id}`)
