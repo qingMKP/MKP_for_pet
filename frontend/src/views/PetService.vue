@@ -1,6 +1,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import MkpTopNav from '../components/MkpTopNav.vue'
+import MarkdownContent from '../components/MarkdownContent.vue'
 import '../assets/mkp/mkp.css'
 import '../assets/mkp/mkp-pages.css'
 import { getPetAdvice, getPetProfiles } from '../api'
@@ -165,7 +166,7 @@ function notifyClinic () {
                   <span class="sp"></span>
                   <p>正在为你生成建议…</p>
                 </div>
-                <p v-else-if="result" class="advice">{{ result }}</p>
+                <MarkdownContent v-else-if="result" class="advice" :content="result" />
                 <div v-else class="pg-empty">
                   <div class="ico" aria-hidden="true">🐾</div>
                   <h4>还没有生成建议</h4>
@@ -208,7 +209,7 @@ function notifyClinic () {
 .r-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .r-head .acc { font-size: 11px; color: #a1a1aa; }
 .r-body { min-height: 150px; }
-.advice { font-size: 12.5px; line-height: 1.8; color: #3f3f46; white-space: pre-wrap; word-break: break-word; margin: 0; }
+.advice { font-size: 12.5px; line-height: 1.8; color: #3f3f46; word-break: break-word; margin: 0; }
 .clinic { padding-top: 14px; border-top: 1px solid rgba(0, 0, 0, .06); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .clinic b { display: block; font-size: 12.5px; color: #18181b; }
 .clinic small { display: block; font-size: 11px; color: #a1a1aa; margin-top: 2px; }

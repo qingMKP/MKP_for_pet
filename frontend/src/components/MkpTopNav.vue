@@ -2,6 +2,7 @@
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { getUnreadCount } from '../api'
+import { tradeBadge } from '../utils/tradeBadge'
 import '../assets/mkp/mkp.css'
 
 /* ==========================================================================
@@ -29,8 +30,8 @@ const me = ref({
 const nav = [
   { to: '/square', label: '社交广场' },
   { to: '/market', label: '交易市场' },
-  { to: '/trades', label: '我的交易' },
   { to: '/recipe', label: '智能食谱' },
+  { to: '/trades', label: '我的交易' },
   { to: '/assistant', label: '智能助手' },
   { to: '/pet-service', label: '宠物服务' }
 ]
@@ -86,7 +87,10 @@ onBeforeUnmount(() => {
             :key="n.to"
             :to="n.to"
             :class="{ 'is-active': n.to === active }"
-          >{{ n.label }}</router-link>
+          >{{ n.label }}<i
+            v-if="n.to === '/trades' && tradeBadge.total > 0"
+            class="nav-badge"
+          >{{ tradeBadge.total > 99 ? '99+' : tradeBadge.total }}</i></router-link>
         </nav>
       </div>
 

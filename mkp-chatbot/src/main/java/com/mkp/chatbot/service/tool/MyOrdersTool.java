@@ -90,13 +90,12 @@ public class MyOrdersTool implements Tool {
             return "未知";
         }
         return switch (status) {
-            case TradeConstants.ORDER_PENDING -> "待支付";
-            case TradeConstants.ORDER_ESCROW -> "托管中";
-            case TradeConstants.ORDER_SERVING -> "履约中";
-            case TradeConstants.ORDER_SETTLING -> "待结算";
-            case TradeConstants.ORDER_COMPLETED -> "已完成";
-            case TradeConstants.ORDER_CANCELLED -> "已取消";
-            case TradeConstants.ORDER_REFUNDED -> "已退款";
+                case TradeConstants.ORDER_PENDING -> "待送达";
+                case TradeConstants.ORDER_SERVING -> "履约中";
+                case TradeConstants.ORDER_SETTLING -> "待确认接回";
+                case TradeConstants.ORDER_COMPLETED -> "已完成";
+                case TradeConstants.ORDER_CANCELLED -> "已取消";
+                case TradeConstants.ORDER_REJECTED -> "已驳回";
             default -> "状态" + status;
         };
     }

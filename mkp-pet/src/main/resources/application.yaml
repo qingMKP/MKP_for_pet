@@ -52,10 +52,10 @@ springdoc:
     enabled: true
 
 # 交易超时策略（对应 config/TradeSettings 与 task/TradeTimeoutTask）
+# 线下结算模式：平台不代收资金，只有「未确认送达」的订单会被自动关闭
 mkp:
   trade:
-    pay-timeout-minutes: 30    # 待支付超过多少分钟 → 自动关单并释放发布单
-    auto-confirm-hours: 72     # 超时未确认收货/结算超过多少小时 → 系统自动确认并结算
+    arrive-timeout-minutes: 1440  # 待送达超过多少分钟未确认送达 → 自动关单并释放发布单（默认 24h）
     scan-limit: 200            # 每轮扫描最多处理多少笔
     scan-delay-ms: 60000       # 扫描间隔
     min-start-lead-minutes: 5  # 发布寄养时，开始时间至少距现在多少分钟（不足则打断发布）
@@ -69,3 +69,6 @@ mkp:
     base-url: http://localhost:8084   # 服务间内部调用 mkp-chat（不经网关、不依赖服务发现）
   internal:
     token: ${MKP_INTERNAL_TOKEN:mkp-internal-dev-token}   # 服务间 /internal/** 校验令牌，各服务必须一致
+  geo:
+    # 高德 Web 服务 key（逆地理编码）：前端点「定位当前位置」时由 mkp-pet 代调，key 不下发前端
+    amap-key: ${AMAP_WEB_KEY:}

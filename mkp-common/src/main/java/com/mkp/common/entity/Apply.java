@@ -12,6 +12,14 @@ public class Apply {
     private Long applicantId;
     private BigDecimal amount;
     private String message;
+    /** 寄养环境照片，逗号分隔 */
+    private String envImages;
+    /** 寄养地址（雇主送宠物上门时用） */
+    private String address;
+    /** 联系电话 */
+    private String contactPhone;
+    /** 环境补充说明：面积、是否笼养、是否有其他宠物等 */
+    private String envNote;
     private Integer status;
     @TableLogic
     private Integer deleted;
@@ -30,6 +38,14 @@ public class Apply {
     public void setAmount(BigDecimal amount) { this.amount = amount; }
     public String getMessage() { return message; }
     public void setMessage(String message) { this.message = message; }
+    public String getEnvImages() { return envImages; }
+    public void setEnvImages(String envImages) { this.envImages = envImages; }
+    public String getAddress() { return address; }
+    public void setAddress(String address) { this.address = address; }
+    public String getContactPhone() { return contactPhone; }
+    public void setContactPhone(String contactPhone) { this.contactPhone = contactPhone; }
+    public String getEnvNote() { return envNote; }
+    public void setEnvNote(String envNote) { this.envNote = envNote; }
     public Integer getStatus() { return status; }
     public void setStatus(Integer status) { this.status = status; }
     public Integer getDeleted() { return deleted; }

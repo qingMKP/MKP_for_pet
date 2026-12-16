@@ -7,13 +7,12 @@ export const GENDER = { 0: '未知', 1: '公', 2: '母' }
 export const POSTING_STATUS = { 1: '开放中', 2: '已匹配', 3: '已下架', 4: '已关闭' }
 export const APPLY_STATUS = { 0: '待确认', 1: '已接受', 2: '已拒绝', 3: '已撤回' }
 export const ORDER_STATUS = {
-  0: '待支付',
-  1: '托管中',
-  2: '履约中',
-  3: '待结算',
-  4: '已完成',
-  5: '已取消',
-  6: '已退款'
+  0: '待送达',
+  1: '履约中',
+  2: '待确认接回',
+  3: '已完成',
+  4: '已取消',
+  5: '已驳回'
 }
 
 // 状态 → pill 色调（'' 为中性灰）
@@ -23,20 +22,9 @@ export const ORDER_STATUS_TONE = {
   0: 'warning',
   1: 'primary',
   2: 'primary',
-  3: 'warning',
-  4: 'success',
-  5: 'danger',
-  6: 'danger'
-}
-
-// 钱包流水业务类型（与后端 TradeConstants 对齐）
-export const WALLET_BIZ = { 1: '手动调整', 2: '支付冻结', 3: '结算入账', 4: '退款解冻' }
-export const WALLET_BIZ_TONE = { 1: '', 2: 'warning', 3: 'success', 4: 'danger' }
-
-export function fmtMoney(v) {
-  const n = Number(v || 0)
-  const sign = n < 0 ? '-' : ''
-  return sign + '¥' + Math.abs(n).toFixed(2)
+  3: 'success',
+  4: '',
+  5: 'danger'
 }
 
 export function fmtPrice(price, unit) {

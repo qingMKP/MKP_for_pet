@@ -104,3 +104,21 @@
     transition-duration: .001ms !important;
   }
 }
+/* ---------- 导航上的交易红点（我的交易） ---------- */
+.nav-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  margin-left: 4px;
+  border-radius: 999px;
+  background: #e5484d;
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1;
+  font-style: normal;
+  vertical-align: middle;
+}

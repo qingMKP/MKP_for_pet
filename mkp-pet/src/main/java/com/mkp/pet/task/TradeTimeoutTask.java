@@ -8,17 +8,16 @@ import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 交易超时任务：让系统自己给订单收尾，避免三件事——
- *   1) 待支付订单永挂、发布单一直被占"已匹配"；
- *   2) 出售单买家不点"确认收货"→ 卖家永远拿不到钱；
- *   3) 寄养单照顾者已完成、主人不点"确认结算"→ 照顾者永远拿不到钱。
+ * 交易超时任务（线下结算模式）。
  *
- * 每笔走 Service 的独立事务：一笔失败不影响其他笔，也不会把整轮扫描回滚掉。
- * 参数见 TradeSettings / application.yaml 的 mkp.trade.*。
+ * 平台不经手资金，所以只剩一件事：待送达的订单长时间没确认送达，
+ * 就自动关单并释放发布单，避免发布单一直被「已匹配」占住。
+ * 已经履约中的订单不会自动关闭——宠物正在对方家里，状态必须由双方确认。
+ *
+ * 每笔走 Service 的独立事务：一笔失败不影响其他笔。
  */
 @Component
 public class TradeTimeoutTask {
@@ -39,7 +38,6 @@ public class TradeTimeoutTask {
     @Scheduled(fixedDelayString = "${mkp.trade.scan-delay-ms:60000}")
     public void scan() {
         cancelExpiredOrders();
-        autoConfirmOrders();
     }
 
     private void cancelExpiredOrders() {
@@ -56,28 +54,8 @@ public class TradeTimeoutTask {
             }
         }
         if (closed > 0) {
-            log.info("交易超时任务：自动关单 {} 笔（待支付超过 {} 分钟）", closed, tradeSettings.getPayTimeoutMinutes());
-        }
-    }
-
-    private void autoConfirmOrders() {
-        int hours = tradeSettings.getAutoConfirmHours();
-        int limit = tradeSettings.getScanLimit();
-        List<Long> ids = new ArrayList<>();
-        ids.addAll(orderMapper.findSaleToAutoConfirmIds(hours, limit));
-        ids.addAll(orderMapper.findSettlingToAutoSettleIds(hours, limit));
-        int done = 0;
-        for (Long id : ids) {
-            try {
-                if (tradeOrderService.autoConfirm(id)) {
-                    done++;
-                }
-            } catch (Exception e) {
-                log.error("超时自动确认/结算失败：orderId={}", id, e);
-            }
-        }
-        if (done > 0) {
-            log.info("交易超时任务：自动确认/结算 {} 笔（超过 {} 小时未确认）", done, hours);
+            log.info("交易超时任务：自动关单 {} 笔（超过 {} 分钟未确认送达）",
+                    closed, tradeSettings.getArriveTimeoutMinutes());
         }
     }
 }

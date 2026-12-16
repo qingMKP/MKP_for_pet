@@ -173,7 +173,7 @@ async function submit () {
                 平台资金担保托管
               </span>
               <h1 class="pub-title">发布社区交易</h1>
-              <p class="pub-sub">支持宠物转让与家庭寄养委托：寄养由主人出资请人照顾，出售由买家付款给卖家，资金全程托管、履约完成后结算。</p>
+          <p class="pub-sub">支持宠物转让与家庭寄养委托：寄养由主人出资请人照顾，出售由买家当面付款给卖家。平台仅提供信息撮合，费用由双方当面结算，平台不代收、不担保。</p>
 
               <div class="opt-list">
                 <button
@@ -305,7 +305,7 @@ async function submit () {
     <footer class="m-page-foot">
       <div class="m-page-foot-inner">
         <span>MKP PET COMMUNITY · 发布交易</span>
-        <span>资金由平台托管 · 完成履约后结算</span>
+          <span>平台仅提供信息撮合 · 费用当面结算</span>
       </div>
     </footer>
   </div>

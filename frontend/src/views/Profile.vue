@@ -3,6 +3,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import AppIcon from '../components/AppIcon.vue'
 import MkpTopNav from '../components/MkpTopNav.vue'
+import FosterContactManager from '../components/FosterContactManager.vue'
 import '../assets/mkp/mkp.css'
 import '../assets/mkp/mkp-pages.css'
 import {
@@ -10,17 +11,15 @@ import {
   updateProfile,
   uploadAvatar,
   getUserReviews,
-  getMyWallet,
-  adminSetWalletBalance,
   getUnreadCount
 } from '../api'
-import { fmtTime, fmtMoney, initials, WALLET_BIZ, WALLET_BIZ_TONE } from '../utils/constants'
-import { toastSuccess, toastError } from '../utils/toast'
+import { fmtTime, initials } from '../utils/constants'
+import { toastSuccess } from '../utils/toast'
 
 /* ================================================================
    个人中心（桌面端）
-   - 版式：形象卡 + 资料设置 + 我的钱包（余额 / 冻结 / 合计 + 流水）+ 收到的评价
-   - 数据：/api/user/profile、/api/review/user/:id、/api/wallet/me
+   - 版式：形象卡 + 资料设置 + 常用寄养信息 + 收到的评价
+   - 数据：/api/user/profile、/api/review/user/:id
    ================================================================ */
 const router = useRouter()
 
@@ -37,45 +36,7 @@ const unread = ref(0)
 
 const myId = Number(localStorage.getItem('userId'))
 
-/* 钱包：余额 / 冻结 / 流水 */
-const wallet = ref(null)
-const walletLogs = ref([])
-const setBalanceInput = ref('')
-const settingBalance = ref(false)
 const isAdmin = computed(() => profile.value?.role === 'ADMIN')
-
-/* 后端 tone → 页面胶囊样式 */
-const TONE = { success: 'st-green', primary: 'st-blue', warning: 'st-amber', danger: 'st-rose' }
-function toneOf (map, v) { return TONE[map[v] || ''] || 'st-zinc' }
-
-async function loadWallet () {
-  try {
-    const w = await getMyWallet()
-    wallet.value = w
-    walletLogs.value = w?.logs || []
-  } catch {
-    /* toast 已提示 */
-  }
-}
-
-async function saveBalance () {
-  const raw = String(setBalanceInput.value).trim()
-  if (raw === '' || Number(raw) < 0) {
-    toastError('请输入不小于 0 的金额')
-    return
-  }
-  settingBalance.value = true
-  try {
-    await adminSetWalletBalance({ balance: Number(raw), remark: '个人中心调试设置' })
-    toastSuccess('余额已设置')
-    setBalanceInput.value = ''
-    await loadWallet()
-  } catch {
-    /* toast 已提示 */
-  } finally {
-    settingBalance.value = false
-  }
-}
 
 async function load () {
   try {
@@ -134,7 +95,7 @@ function logout () {
 }
 
 onMounted(async () => {
-  await Promise.all([load(), loadWallet()])
+      await load()
   ready.value = true
   try {
     unread.value = (await getUnreadCount()) || 0
@@ -175,7 +136,6 @@ onMounted(async () => {
               <span class="badge" :class="isAdmin ? 'badge-blue' : 'badge-amber'">
                 {{ isAdmin ? '管理员' : '普通用户' }}
               </span>
-              <span class="badge badge-amber">虚拟钱包 · 与真实资金无关</span>
             </div>
           </div>
 
@@ -215,69 +175,16 @@ onMounted(async () => {
               </button>
             </section>
 
-            <section class="pf-card glass">
-              <div class="pf-card-head">
-                <h3>我的钱包</h3>
-                <span class="pf-note">{{ isAdmin ? '管理员可手动调整' : '交易托管资金' }}</span>
-              </div>
-
-              <div class="pf-stats">
-                <div class="pf-stat is-blue">
-                  <b>可用余额</b>
-                  <strong>{{ wallet ? fmtMoney(wallet.balance) : '—' }}</strong>
-                </div>
-                <div class="pf-stat is-amber">
-                  <b>冻结中（托管）</b>
-                  <strong>{{ wallet ? fmtMoney(wallet.frozen) : '—' }}</strong>
-                </div>
-                <div class="pf-stat">
-                  <b>合计</b>
-                  <strong>{{ wallet ? fmtMoney(wallet.total) : '—' }}</strong>
-                </div>
-              </div>
-
-              <div v-if="isAdmin" class="pf-setter">
-                <label class="fld">
-                  <span>手动设置可用余额（管理员调试）</span>
-                  <div class="pf-setter-row">
-                    <input v-model="setBalanceInput" type="number" min="0" step="0.01" placeholder="例如 1000" />
-                    <button class="btn btn-soft" type="button" :disabled="settingBalance" @click="saveBalance">
-                      <span v-if="settingBalance" class="sp"></span>
-                      设置
-                    </button>
-                  </div>
-                </label>
-                <p class="fld-hint">余额由你手动设定（不接充值渠道）；每次调整都会写一条流水，说明这笔钱是人为设定的。</p>
-              </div>
-            </section>
           </div>
 
           <!-- ===== 右列 ===== -->
           <div class="pf-col">
             <section class="pf-card glass">
               <div class="pf-card-head">
-                <h3>资金流水</h3>
-                <span class="pf-count">{{ walletLogs.length }}</span>
+                <h3>常用寄养信息</h3>
+                <span class="pf-note">申请寄养时可一键填入</span>
               </div>
-
-              <div v-if="ready && !walletLogs.length" class="pg-empty pf-empty">
-                <div class="ico" aria-hidden="true"><AppIcon name="wallet" :size="22" /></div>
-                <h4>还没有流水</h4>
-                <p>支付、结算、退款都会在这里留下一条记录</p>
-              </div>
-
-              <div v-else class="pf-list">
-                <article v-for="l in walletLogs" :key="l.id" class="pf-log">
-                  <div class="pf-log-top">
-                    <span class="st" :class="toneOf(WALLET_BIZ_TONE, l.bizType)">{{ WALLET_BIZ[l.bizType] || '其他' }}</span>
-                    <b class="pf-log-amount">{{ fmtMoney(l.amount) }}</b>
-                  </div>
-                  <p v-if="l.remark" class="pf-log-desc">{{ l.remark }}</p>
-                  <p class="pf-log-sub">
-                    变动后 可用 {{ fmtMoney(l.balanceAfter) }} · 冻结 {{ fmtMoney(l.frozenAfter) }} · {{ fmtTime(l.createTime) }}
-                  </p>
-                </article>
-              </div>
+              <FosterContactManager />
             </section>
 
             <section class="pf-card glass">
@@ -313,7 +220,7 @@ onMounted(async () => {
     <footer class="m-page-foot">
       <div class="m-page-foot-inner">
         <span>MKP PET COMMUNITY · 个人中心</span>
-        <span>资料仅用于社区展示，钱包为平台虚拟余额</span>
+          <span>资料仅用于社区展示</span>
       </div>
     </footer>
   </div>
@@ -358,16 +265,6 @@ onMounted(async () => {
 .pf-note { font-size: 11px; color: #a1a1aa; }
 .pf-count { font-size: 11.5px; font-weight: 700; color: #71717a; background: rgba(255, 255, 255, .8); border: 1px solid rgba(0, 0, 0, .06); border-radius: 999px; padding: 2px 10px; }
 
-/* ---------- 钱包 ---------- */
-.pf-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.pf-stat { padding: 13px 14px; border-radius: 16px; background: rgba(255, 255, 255, .72); border: 1px solid rgba(255, 255, 255, .9); }
-.pf-stat b { display: block; font-size: 11px; font-weight: 600; color: #71717a; }
-.pf-stat strong { display: block; margin-top: 7px; font-size: 18px; font-weight: 900; letter-spacing: -.02em; color: #18181b; font-variant-numeric: tabular-nums; }
-.pf-stat.is-blue strong { color: var(--pg-blue-deep); }
-.pf-stat.is-amber strong { color: #b45309; }
-.pf-setter { padding-top: 14px; border-top: 1px solid rgba(0, 0, 0, .06); }
-.pf-setter-row { display: flex; gap: 8px; }
-.pf-setter-row input { flex: 1; }
 .fld input[readonly] { background: rgba(255, 255, 255, .45); color: #a1a1aa; }
 
 /* ---------- 列表 ---------- */
@@ -376,11 +273,6 @@ onMounted(async () => {
 .pf-empty .ico { width: 56px; height: 56px; border-radius: 18px; margin-bottom: 10px; font-size: 20px; }
 .pf-empty h4 { font-size: 13px; }
 .pf-empty p { font-size: 11.5px; }
-.pf-log { padding: 13px 15px; border-radius: 16px; background: rgba(255, 255, 255, .72); border: 1px solid rgba(255, 255, 255, .9); }
-.pf-log-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.pf-log-amount { font-size: 14px; font-weight: 900; color: #18181b; font-variant-numeric: tabular-nums; }
-.pf-log-desc { margin: 8px 0 0; font-size: 12px; color: #52525b; line-height: 1.6; word-break: break-word; }
-.pf-log-sub { margin: 6px 0 0; font-size: 11px; color: #a1a1aa; }
 .pf-review { padding: 13px 15px; border-radius: 16px; background: rgba(255, 255, 255, .72); border: 1px solid rgba(255, 255, 255, .9); }
 .pf-stars { display: flex; align-items: center; gap: 2px; }
 .pf-star { color: #e4e4e7; line-height: 0; }
@@ -396,6 +288,5 @@ onMounted(async () => {
 @media (max-width: 860px) {
   .pf-hero { flex-wrap: wrap; }
   .pf-actions { width: 100%; }
-  .pf-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 </style>

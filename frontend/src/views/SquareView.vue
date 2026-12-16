@@ -16,7 +16,10 @@
               :key="n.to"
               :to="n.to"
               :class="{ 'is-active': n.to === '/square' }"
-            >{{ n.label }}</router-link>
+            >{{ n.label }}<i
+              v-if="n.to === '/trades' && tradeBadge.total > 0"
+              class="nav-badge"
+            >{{ tradeBadge.total > 99 ? '99+' : tradeBadge.total }}</i></router-link>
           </nav>
         </div>
 
@@ -219,6 +222,7 @@ import { ref, computed, onMounted, onBeforeUnmount, nextTick, h, watch } from 'v
 import { useRoute, useRouter } from 'vue-router'
 import '../assets/mkp/mkp.css'
 import { initMkpReveal } from '../utils/mkpReveal'
+import { tradeBadge } from '../utils/tradeBadge'
 import { getPostList, likePost, createPost, uploadPostImages, deletePost, searchPosts, getUnreadCount } from '../api'
 import { fmtTime } from '../utils/constants'
 import { toastSuccess } from '../utils/toast'
@@ -246,8 +250,8 @@ const myId = Number(localStorage.getItem('userId')) || null
 const nav = [
   { to: '/square', label: '社交广场' },
   { to: '/market', label: '交易市场' },
-  { to: '/trades', label: '我的交易' },
   { to: '/recipe', label: '智能食谱' },
+  { to: '/trades', label: '我的交易' },
   { to: '/assistant', label: '智能助手' },
   { to: '/pet-service', label: '宠物服务' }
 ]

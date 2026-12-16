@@ -3,6 +3,7 @@ import { ref, reactive, computed, watch, nextTick, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import AppIcon from '../components/AppIcon.vue'
 import MkpTopNav from '../components/MkpTopNav.vue'
+import MarkdownContent from '../components/MarkdownContent.vue'
 import '../assets/mkp/mkp.css'
 import {
   getChatbotConversations,
@@ -341,8 +342,13 @@ onMounted(async () => {
               </div>
 
               <div class="a-bubble">
-                <span class="a-text">{{ m.content }}</span>
-                <span v-if="streaming && i === messages.length - 1" class="a-caret"></span>
+                <span v-if="m.role === 'user'" class="a-text is-plain">{{ m.content }}</span>
+                <MarkdownContent
+                  v-else
+                  class="a-text"
+                  :content="m.content"
+                  :streaming="streaming && i === messages.length - 1"
+                />
               </div>
 
               <div v-if="matchCount(m)" class="a-results">
@@ -665,13 +671,8 @@ onMounted(async () => {
   background: var(--mkp-surface2); border: 1px solid var(--mkp-line);
   border-bottom-left-radius: 6px;
 }
-.a-text { font-size: 13.5px; line-height: 1.65; white-space: pre-wrap; word-break: break-word; }
-.a-caret {
-  display: inline-block; width: 2px; height: 14px; margin-left: 2px;
-  background: var(--mkp-accent); vertical-align: -2px;
-  animation: a-blink .9s steps(1) infinite;
-}
-@keyframes a-blink { 50% { opacity: 0; } }
+.a-text { font-size: 13.5px; line-height: 1.65; word-break: break-word; }
+.a-text.is-plain { white-space: pre-wrap; }
 
 /* 思考过程 */
 .a-think {

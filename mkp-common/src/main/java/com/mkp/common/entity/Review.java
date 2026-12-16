@@ -13,6 +13,8 @@ public class Review {
     private Long revieweeId;
     private Integer rating;
     private String content;
+    /** 评价标签，逗号分隔（准时、耐心、干净、沟通顺畅、环境如实…） */
+    private String tags;
     @TableLogic
     private Integer deleted;
     @TableField(fill = FieldFill.INSERT)
@@ -32,6 +34,8 @@ public class Review {
     public void setRating(Integer rating) { this.rating = rating; }
     public String getContent() { return content; }
     public void setContent(String content) { this.content = content; }
+    public String getTags() { return tags; }
+    public void setTags(String tags) { this.tags = tags; }
     public Integer getDeleted() { return deleted; }
     public void setDeleted(Integer deleted) { this.deleted = deleted; }
     public LocalDateTime getCreateTime() { return createTime; }

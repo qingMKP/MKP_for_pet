@@ -30,31 +30,24 @@ public class TradeConstants {
     public static final int APPLY_WITHDRAWN = 3;    // 已撤回
 
     // 订单状态
-    public static final int ORDER_PENDING = 0;      // 待支付
-    public static final int ORDER_ESCROW = 1;       // 托管中（已支付，资金冻结）
-    public static final int ORDER_SERVING = 2;      // 履约中
-    public static final int ORDER_SETTLING = 3;     // 待结算
-    public static final int ORDER_COMPLETED = 4;    // 已完成（结算给收款方）
-    public static final int ORDER_CANCELLED = 5;    // 已取消
-    public static final int ORDER_REFUNDED = 6;     // 已退款
-
-    // 钱包流水业务类型
-    public static final int WALLET_BIZ_ADJUST = 1;   // 手动调整（调试）
-    public static final int WALLET_BIZ_PAY = 2;      // 支付冻结：可用 -> 冻结
-    public static final int WALLET_BIZ_SETTLE = 3;   // 结算入账：付款方冻结 -> 收款方可用
-    public static final int WALLET_BIZ_REFUND = 4;   // 退款解冻：冻结 -> 可用
-
-    // 支付单业务类型
-    public static final int PAY_BIZ_PAY = 1;         // 支付
-    public static final int PAY_BIZ_REFUND = 2;      // 退款
-
-    // 支付单状态
-    public static final int PAY_STATUS_PROCESSING = 0;  // 处理中（留给未来接渠道）
-    public static final int PAY_STATUS_SUCCESS = 1;     // 成功
-    public static final int PAY_STATUS_FAILED = 2;      // 失败
-
-    // 支付渠道
-    public static final String PAY_CHANNEL_WALLET = "wallet";
+    /*
+     * 订单状态（线下结算模式）。
+     * 平台只做「信息撮合 + 履约记录」，不代收、不托管、不担保。
+     * 费用由双方在送达或接回时当面结算，所以订单里只有履约动作、没有支付动作。
+     *
+     *   0 待送达     → 雇主已接受申请，等待把宠物送到照看者家
+     *   1 履约中     → 宠物已送达（雇主确认）
+     *   2 待确认接回 → 照看者确认完成照顾，等雇主来接
+     *   3 已完成     → 雇主确认接回
+     *   4 已取消     → 送达前任一方取消 / 超时未送达
+     *   5 已驳回     → 送达时发现环境与照片不符（雇主填写原因）
+     */
+    public static final int ORDER_PENDING = 0;      // 待送达
+    public static final int ORDER_SERVING = 1;      // 履约中（已送达）
+    public static final int ORDER_SETTLING = 2;     // 待确认接回（照看者已完成照顾）
+    public static final int ORDER_COMPLETED = 3;    // 已完成（已接回）
+    public static final int ORDER_CANCELLED = 4;    // 已取消
+    public static final int ORDER_REJECTED = 5;     // 已驳回（送达后发现不符）
 
     // 交易事件（审计）的操作者：0 = 系统（定时任务自动流转），正数为用户 ID
     public static final long OPERATOR_SYSTEM = 0L;

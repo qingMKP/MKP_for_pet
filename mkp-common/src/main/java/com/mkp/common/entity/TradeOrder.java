@@ -16,8 +16,13 @@ public class TradeOrder {
     private Long payeeId;
     private BigDecimal amount;
     private Integer status;
-    private LocalDateTime payTime;
+    /** 雇主确认送达的时间（0→1） */
+    private LocalDateTime arriveTime;
+    /** 照看者确认完成照顾的时间（1→2） */
+    private LocalDateTime careDoneTime;
     private LocalDateTime completeTime;
+    /** 驳回/取消原因：雇主送达后发现寄养环境与照片不符时填写，留痕可追溯 */
+    private String rejectReason;
     private LocalDateTime expireTime;
     @TableLogic
     private Integer deleted;
@@ -44,9 +49,13 @@ public class TradeOrder {
     public void setAmount(BigDecimal amount) { this.amount = amount; }
     public Integer getStatus() { return status; }
     public void setStatus(Integer status) { this.status = status; }
-    public LocalDateTime getPayTime() { return payTime; }
-    public void setPayTime(LocalDateTime payTime) { this.payTime = payTime; }
+    public LocalDateTime getArriveTime() { return arriveTime; }
+    public void setArriveTime(LocalDateTime arriveTime) { this.arriveTime = arriveTime; }
+    public LocalDateTime getCareDoneTime() { return careDoneTime; }
+    public void setCareDoneTime(LocalDateTime careDoneTime) { this.careDoneTime = careDoneTime; }
     public LocalDateTime getCompleteTime() { return completeTime; }
+    public String getRejectReason() { return rejectReason; }
+    public void setRejectReason(String rejectReason) { this.rejectReason = rejectReason; }
     public void setCompleteTime(LocalDateTime completeTime) { this.completeTime = completeTime; }
     public LocalDateTime getExpireTime() { return expireTime; }
     public void setExpireTime(LocalDateTime expireTime) { this.expireTime = expireTime; }

@@ -212,18 +212,24 @@ export const getSentApplies = () => api.get('/apply/sent')
 export const acceptApply = (id) => api.post(`/apply/${id}/accept`)
 export const rejectApply = (id) => api.post(`/apply/${id}/reject`)
 export const withdrawApply = (id) => api.post(`/apply/${id}/withdraw`)
+/* 常用寄养信息列表（地址/电话/环境），申请表单里点「常用信息」按钮时加载 */
+export const getFosterContactList = () => api.get('/apply/contact')
+export const deleteFosterContact = (id) => api.delete(`/apply/contact/${id}`)
+export const saveFosterContact = (data) => api.post('/apply/contact', data)
+export const updateFosterContact = (id, data) => api.put(`/apply/contact/${id}`, data)
+/* 当前位置 -> 大致地址：传浏览器定位得到的 WGS-84 经纬度，后端转坐标系后调高德逆地理编码 */
+export const reverseGeocode = (lat, lng) => api.get('/apply/geo/reverse', { params: { lat, lng } })
 
 export const getMyTradeOrders = () => api.get('/trade/my')
-export const payTradeOrder = (id) => api.post(`/trade/${id}/pay`)
-export const startTradeOrder = (id) => api.post(`/trade/${id}/start`)
-export const finishTradeOrder = (id) => api.post(`/trade/${id}/finish`)
+/* 交易红点：待我处理的申请数 + 待我动作的订单数 */
+export const getTradeBadge = () => api.get('/trade/badge')
+/* 送达后发现寄养环境与照片不符 → 驳回（未支付取消 / 已托管退款） */
+export const rejectTradeOrder = (id, reason) => api.post(`/trade/${id}/reject`, { reason })
+/* 线下结算：只有履约动作，没有支付/退款接口 */
+export const arriveTradeOrder = (id) => api.post(`/trade/${id}/arrive`)
+export const careDoneTradeOrder = (id) => api.post(`/trade/${id}/care-done`)
 export const completeTradeOrder = (id) => api.post(`/trade/${id}/complete`)
 export const cancelTradeOrder = (id) => api.post(`/trade/${id}/cancel`)
-export const refundTradeOrder = (id) => api.post(`/trade/${id}/refund`)
-
-/* 钱包（虚拟钱包：余额 + 冻结 + 流水） */
-export const getMyWallet = (logLimit = 50) => api.get('/wallet/me', { params: { logLimit } })
-export const adminSetWalletBalance = (data) => api.post('/admin/wallet/set', data)
 
 export const submitReview = (data) => api.post('/review', data)
 export const getUserReviews = (userId) => api.get(`/review/user/${userId}`)

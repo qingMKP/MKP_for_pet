@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <section class="fw" :class="{ 'is-ready': ready }" aria-label="桌面胶片画廊">
     <div class="fw-scene" ref="stageRef" :class="{ dragging }"
       @pointerdown="onDown" @pointermove="onMove" @pointerup="onUp" @pointercancel="onUp"
@@ -25,7 +25,7 @@ const BASE_N = items.length
 
 // —— 可调参数 ——
 const CFG = {
-  copies: 4,          // 每组图循环次数（环足够长，循环无感）
+  copies: 2,          // 每组图循环次数：2 组时同一张图相隔 180°，不会同时出现在 ±80° 的可见窗口里
   autoSpeed: 0.12,    // 自动缓速（度/帧）
   drag: 0.3,          // 拖拽灵敏度
   wheel: 0.6,
@@ -42,14 +42,16 @@ const dragging = ref(false)
 const ready = ref(false)
 const inView = ref(true)
 
-/* 蛇形复制帧：相邻帧不出现同一张图 */
+/* 整组同序复制：每张图的两份正好相隔半圈（180°）。
+   不要改成蛇形反转：反转会让每组的首尾图在拼接处紧挨着自己，
+   出现「两张一样的图并排」的问题。 */
 function buildFrames () {
   const ring = ringRef.value
   ring.innerHTML = ''
   const frames = []
   for (let c = 0; c < CFG.copies; c++) {
     items.forEach((d, i) => {
-      const n = c * BASE_N + (c % 2 ? BASE_N - 1 - i : i)
+      const n = c * BASE_N + i
       const src = items[n % BASE_N]
       const el = document.createElement('figure')
       el.className = 'fw-card'

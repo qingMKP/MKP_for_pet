@@ -16,7 +16,10 @@
               :key="n.to"
               :to="n.to"
               :class="{ 'is-active': n.to === '/market' }"
-            >{{ n.label }}</router-link>
+            >{{ n.label }}<i
+              v-if="n.to === '/trades' && tradeBadge.total > 0"
+              class="nav-badge"
+            >{{ tradeBadge.total > 99 ? '99+' : tradeBadge.total }}</i></router-link>
           </nav>
         </div>
 
@@ -53,9 +56,9 @@
       <section class="m-hero m-wrap">
         <div class="m-banner">
           <div>
-            <span class="m-badge"><i></i>平台托管交易 · 履约完成才结算</span>
+            <span class="m-badge"><i></i>信息撮合平台 · 费用当面结算</span>
             <h1 class="m-title">把治愈流转，<em>让爱心不断延续。</em></h1>
-            <p class="m-desc">同城寄养、闲置宠物出售。寄养由主人出资请人照顾，出售由买家付款给卖家 —— 资金全程托管，0 中介费。</p>
+            <p class="m-desc">同城寄养、闲置宠物出售。寄养由主人出资请人照顾，出售由买家当面付款给卖家 —— 平台仅提供信息撮合，费用当面结算，平台不代收、不担保。</p>
             <div class="m-tags">
               <span class="m-tags-label">热门推荐</span>
               <button
@@ -194,7 +197,7 @@
     <footer class="m-page-foot">
       <div class="m-page-foot-inner">
         <span>MKP PET COMMUNITY · 交易市场</span>
-        <span>资金由平台托管 · 完成履约后结算</span>
+<span>平台仅提供信息撮合 · 费用当面结算</span>
       </div>
     </footer>
 
@@ -230,7 +233,7 @@
           <div class="m-flow" :class="flowOf(detail).cls">
             <span class="m-flow-ico" aria-hidden="true">{{ flowOf(detail).ico }}</span>
             <span v-if="detail.category === 2">这是<b>寄养</b>需求：发布者出钱请人照顾宠物，<b>你申请并被接受后可收到报酬</b>。</span>
-            <span v-else>这是<b>出售</b>：卖家转让宠物，<b>你申请并被接受后需要付款</b>，款项由平台托管。</span>
+            <span v-else>这是<b>出售</b>：卖家转让宠物，<b>你申请并被接受后当面付款给卖家</b>，平台不代收资金。</span>
           </div>
 
           <p v-if="detail.description" class="m-desc">{{ detail.description }}</p>
@@ -255,6 +258,11 @@
 
           <div v-if="isMine" class="m-mine">这是你发布的单子，等待其他宠友申请</div>
           <div v-else class="m-form">
+            <div v-if="detail.category === 2" class="m-quick-row">
+              <span class="m-quick-tip">不想重新填？</span>
+              <button type="button" class="m-quick-btn" @click="openContactPicker">常用信息</button>
+              <span class="m-quick-tip">点开选一条，一键填入地址 / 电话 / 环境</span>
+            </div>
             <div class="m-field">
               <label>留言<span class="m-hint">介绍一下你的经验或时间安排</span></label>
               <textarea
@@ -263,6 +271,37 @@
                 :placeholder="detail.category === 2 ? '我家有养猫经验，可以每天上门…' : '我想给它一个稳定的家，可以约时间看狗…'"
               ></textarea>
             </div>
+            <template v-if="detail.category === 2">
+              <div class="m-field">
+                <label>寄养地址<span class="m-hint">雇主送宠物上门的详细地址</span></label>
+                <input v-model="applyForm.address" class="m-input" maxlength="200" placeholder="如：广州市天河区 XX 路 12 号 3 栋 502" />
+                <AddressLocationButton v-model="applyForm.address" />
+              </div>
+              <div class="m-field">
+                <label>联系电话<span class="m-hint">仅雇主可见，用于确认送达时间</span></label>
+                <input v-model="applyForm.contactPhone" class="m-input" maxlength="11" placeholder="11 位手机号" />
+              </div>
+              <div class="m-field">
+                <label>寄养环境照片<span class="m-hint">至少 1 张、最多 6 张：活动区域、笼舍、周边环境</span></label>
+                <div class="m-env-imgs">
+                  <div v-for="(img, i) in applyForm.envImages" :key="i" class="m-env-img">
+                    <img :src="img" alt="寄养环境" />
+                    <button type="button" aria-label="删除" @click="applyForm.envImages.splice(i, 1)">✕</button>
+                  </div>
+                  <label class="m-env-add">
+                    <input type="file" accept="image/*" multiple hidden @change="onPickEnvImages" />
+                    {{ envUploading ? '上传中…' : '+ 添加照片' }}
+                  </label>
+                </div>
+              </div>
+              <div class="m-field">
+                <label>环境说明<span class="m-hint">是否笼养、有无其他宠物、白天是否有人在家</span></label>
+                <input v-model="applyForm.envNote" class="m-input" maxlength="500" placeholder="如：散养，家里有一只绝育英短，白天有人在家" />
+              </div>
+            </template>
+            <p v-if="detail.category === 2" class="m-saved-note">
+              提交成功后，系统会自动记住本次填写的地址、电话与环境信息，下次点「常用信息」即可一键填入。
+            </p>
           </div>
         </div>
 
@@ -277,6 +316,102 @@
         </div>
       </div>
     </div>
+
+    <!-- ===== 常用信息选择弹窗 ===== -->
+    <div v-if="contactPicker" class="s-scrim c-scrim" @click.self="contactPicker = false">
+      <div class="s-modal c-modal" role="dialog" aria-modal="true">
+        <div class="s-modal-head">
+          <h3>常用寄养信息</h3>
+          <button class="s-x" type="button" aria-label="关闭" @click="contactPicker = false">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+        <div class="s-modal-body">
+          <!-- 新增 / 编辑表单 -->
+          <div v-if="contactForm" class="c-form">
+            <div class="m-field">
+              <label>常用地址<span class="m-hint">必填，雇主送宠物上门的详细地址</span></label>
+              <input v-model="contactForm.address" class="m-input" maxlength="200" placeholder="如：广州市天河区 XX 路 12 号 3 栋 502" />
+              <AddressLocationButton v-model="contactForm.address" />
+            </div>
+            <div class="m-field">
+              <label>联系电话<span class="m-hint">必填，11 位手机号</span></label>
+              <input v-model="contactForm.contactPhone" class="m-input" maxlength="11" placeholder="11 位手机号" />
+            </div>
+            <div class="m-field">
+              <label>环境说明<span class="m-hint">选填</span></label>
+              <input v-model="contactForm.envNote" class="m-input" maxlength="500" placeholder="如：散养，家里有一只绝育英短，白天有人在家" />
+            </div>
+            <div class="m-field">
+              <label>环境照片<span class="m-hint">选填，最多 6 张</span></label>
+              <div class="m-env-imgs">
+                <div v-for="(img, i) in contactForm.envImages" :key="i" class="m-env-img">
+                  <img :src="img" alt="环境照片" />
+                  <button type="button" aria-label="删除" @click="contactForm.envImages.splice(i, 1)">✕</button>
+                </div>
+                <button
+                  v-if="contactForm.envImages.length < MAX_CONTACT_IMAGES"
+                  class="m-env-add"
+                  type="button"
+                  :disabled="contactUploading"
+                  @click="contactImageInput.click()"
+                >{{ contactUploading ? '上传中…' : '＋ 添加照片' }}</button>
+              </div>
+              <input ref="contactImageInput" type="file" accept="image/*" multiple hidden @change="onPickContactImages" />
+            </div>
+          </div>
+          <template v-else>
+            <div class="c-toolbar">
+              <button class="m-quick-btn" type="button" @click="openAddContact">＋ 新增常用信息</button>
+            </div>
+            <div v-if="contactLoading" class="c-empty">加载中…</div>
+            <div v-else-if="!contactList.length" class="c-empty">
+              还没有保存的常用信息。<br />
+              点上面的「新增常用信息」自己加一条，或者在申请里填写地址、电话并提交，系统也会自动记住。
+            </div>
+            <div v-else class="c-list">
+              <div
+                v-for="c in contactList"
+                :key="c.id"
+                class="c-row"
+                role="button"
+                tabindex="0"
+                @click="useContact(c)"
+                @keydown.enter="useContact(c)"
+              >
+                <div class="c-row-main">
+                  <div class="c-addr">{{ c.address || '未填地址' }}</div>
+                  <div class="c-meta">
+                    <span>{{ c.contactPhone || '未填电话' }}</span>
+                    <template v-if="c.envNote"><span> · {{ c.envNote }}</span></template>
+                  </div>
+                  <div v-if="c.envImages && c.envImages.length" class="c-imgs">
+                    <img v-for="(img, i) in c.envImages.slice(0, 4)" :key="i" :src="img" alt="环境照片" />
+                    <span v-if="c.envImages.length > 4" class="c-more">+{{ c.envImages.length - 4 }}</span>
+                  </div>
+                </div>
+                <div class="c-row-actions">
+                  <button class="m-btn-primary c-use" type="button" @click.stop="useContact(c)">填入</button>
+                  <button class="c-edit" type="button" @click.stop="openEditContact(c)">编辑</button>
+                  <button class="c-del" type="button" @click.stop="removeContact(c)">删除</button>
+                </div>
+              </div>
+            </div>
+          </template>
+        </div>
+        <div class="s-modal-foot">
+          <template v-if="contactForm">
+            <button class="m-btn-ghost2" type="button" @click="contactForm = null">取消</button>
+            <button class="m-btn-primary" type="button" :disabled="contactSaving || contactUploading" @click="saveContactForm">
+              {{ contactSaving ? '保存中…' : '保存' }}
+            </button>
+          </template>
+          <template v-else>
+            <button class="m-btn-ghost2" type="button" @click="contactPicker = false">关闭</button>
+          </template>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -284,9 +419,14 @@
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import '../assets/mkp/mkp.css'
-import { getPostingList, applyPosting, offPosting, getUnreadCount } from '../api'
+import {
+  getPostingList, applyPosting, offPosting, getUnreadCount, uploadPostingImages,
+  getFosterContactList, deleteFosterContact, saveFosterContact, updateFosterContact
+} from '../api'
+import { tradeBadge } from '../utils/tradeBadge'
 import { CATEGORY, GENDER, POSTING_STATUS, fmtPrice, fmtTime } from '../utils/constants'
-import { toastSuccess } from '../utils/toast'
+import { toastSuccess, toastError } from '../utils/toast'
+import AddressLocationButton from '../components/AddressLocationButton.vue'
 
 /* ================================================================
    交易市场（桌面端）
@@ -309,6 +449,7 @@ const myId = Number(localStorage.getItem('userId')) || null
 const nav = [
   { to: '/square', label: '社交广场' },
   { to: '/market', label: '交易市场' },
+  { to: '/recipe', label: '智能食谱' },
   { to: '/trades', label: '我的交易' },
   { to: '/assistant', label: '智能助手' },
   { to: '/pet-service', label: '宠物服务' }
@@ -502,7 +643,140 @@ function goPublish () {
 const detail = ref(null)
 const applying = ref(false)
 const working = ref(false)
-const applyForm = ref({ message: '' })
+const applyForm = ref({ message: '', address: '', contactPhone: '', envImages: [], envNote: '' })
+const envUploading = ref(false)
+const MAX_ENV_IMAGES = 6
+/* 常用寄养信息：申请成功后由后端自动保存；申请时点「常用信息」按钮弹出列表，点某一行一键填入 */
+const contactList = ref([])
+const contactPicker = ref(false)
+const contactLoading = ref(false)
+let contactLoaded = false
+/* 手动新增 / 编辑常用信息的表单；null 表示当前显示列表 */
+const contactForm = ref(null)
+const contactSaving = ref(false)
+const contactUploading = ref(false)
+const contactImageInput = ref(null)
+const MAX_CONTACT_IMAGES = 6
+
+async function openContactPicker () {
+  contactForm.value = null
+  contactPicker.value = true
+  if (contactLoaded) return
+  contactLoading.value = true
+  try {
+    contactList.value = (await getFosterContactList()) || []
+    contactLoaded = true
+  } catch {
+    contactList.value = []
+  } finally {
+    contactLoading.value = false
+  }
+}
+
+function openAddContact () {
+  contactForm.value = { id: null, address: '', contactPhone: '', envNote: '', envImages: [] }
+}
+
+function openEditContact (c) {
+  contactForm.value = {
+    id: c.id,
+    address: c.address || '',
+    contactPhone: c.contactPhone || '',
+    envNote: c.envNote || '',
+    envImages: Array.isArray(c.envImages) ? [...c.envImages] : []
+  }
+}
+
+async function onPickContactImages (e) {
+  const files = Array.from(e.target.files || [])
+  e.target.value = ''
+  if (!files.length || !contactForm.value) return
+  const remain = MAX_CONTACT_IMAGES - contactForm.value.envImages.length
+  if (remain <= 0) return toastError('环境照片最多上传 ' + MAX_CONTACT_IMAGES + ' 张')
+  if (files.length > remain) {
+    toastError('环境照片最多上传 ' + MAX_CONTACT_IMAGES + ' 张，已保留前 ' + remain + ' 张')
+    files.length = remain
+  }
+  contactUploading.value = true
+  try {
+    const urls = (await uploadPostingImages(files)) || []
+    contactForm.value.envImages.push(...urls)
+  } catch {
+    /* 拦截器已提示 */
+  } finally {
+    contactUploading.value = false
+  }
+}
+
+async function saveContactForm () {
+  const f = contactForm.value
+  if (!f || contactSaving.value) return
+  if (!(f.address || '').trim()) return toastError('请填写常用地址')
+  if (!/^1[3-9]\d{9}$/.test((f.contactPhone || '').trim())) {
+    return toastError('请填写正确的 11 位手机号')
+  }
+  contactSaving.value = true
+  try {
+    const payload = {
+      address: f.address.trim(),
+      contactPhone: f.contactPhone.trim(),
+      envNote: f.envNote || '',
+      envImages: f.envImages || []
+    }
+    if (f.id) await updateFosterContact(f.id, payload)
+    else await saveFosterContact(payload)
+    toastSuccess(f.id ? '常用信息已更新' : '常用信息已保存')
+    contactForm.value = null
+    contactList.value = (await getFosterContactList()) || []
+    contactLoaded = true
+  } catch {
+    /* 拦截器已提示 */
+  } finally {
+    contactSaving.value = false
+  }
+}
+
+function useContact (c) {
+  applyForm.value.address = c.address || ''
+  applyForm.value.contactPhone = c.contactPhone || ''
+  applyForm.value.envNote = c.envNote || ''
+  applyForm.value.envImages = Array.isArray(c.envImages) ? [...c.envImages] : []
+  contactPicker.value = false
+  toastSuccess('已填入常用信息')
+}
+
+async function removeContact (c) {
+  try {
+    await deleteFosterContact(c.id)
+    contactList.value = contactList.value.filter((x) => x.id !== c.id)
+    contactLoaded = true
+    toastSuccess('已删除该条常用信息')
+  } catch {
+    /* 拦截器已提示 */
+  }
+}
+
+/* 寄养申请要交代清楚环境：照片 + 地址 + 电话，雇主据此决定要不要把宠物托付出去 */
+async function onPickEnvImages (e) {
+  const files = Array.from(e.target.files || [])
+  e.target.value = ''
+  if (!files.length) return
+  const remain = MAX_ENV_IMAGES - applyForm.value.envImages.length
+  if (remain <= 0) return toastError('环境照片最多上传 ' + MAX_ENV_IMAGES + ' 张')
+  if (files.length > remain) {
+    toastError('环境照片最多上传 ' + MAX_ENV_IMAGES + ' 张，已保留前 ' + remain + ' 张')
+    files.length = remain
+  }
+  envUploading.value = true
+  try {
+    const urls = (await uploadPostingImages(files)) || []
+    applyForm.value.envImages.push(...urls)
+  } catch {
+    /* 拦截器已提示 */
+  } finally {
+    envUploading.value = false
+  }
+}
 
 const isMine = computed(() => !!detail.value && detail.value.userId === myId)
 
@@ -524,28 +798,61 @@ const detailMeta = computed(() => {
 
 function openDetail (p) {
   detail.value = p
-  applyForm.value = { message: '' }
+  /* 重置必须带上全部字段：漏掉 envImages/address/contactPhone 会让提交时的校验直接抛 TypeError，
+     表现为「点提交没有任何反应」（异常发生在 toast 之前，用户看不到任何提示）。 */
+  applyForm.value = { message: '', address: '', contactPhone: '', envImages: [], envNote: '' }
+  contactPicker.value = false
 }
 function closeDetail () {
   detail.value = null
+  contactPicker.value = false
+  contactForm.value = null
 }
 
 async function submitApply () {
   const p = detail.value
   if (!p || applying.value) return
+  if (p.category === 2) {
+    if (!(applyForm.value.envImages || []).length) return toastError('请至少上传 1 张寄养环境照片')
+    if (!(applyForm.value.address || '').trim()) return toastError('请填写寄养地址，雇主送宠物上门要用')
+    if (!/^1[3-9]\d{9}$/.test((applyForm.value.contactPhone || '').trim())) {
+      return toastError('请填写正确的 11 位手机号')
+    }
+  }
   applying.value = true
   try {
     await applyPosting(p.id, {
-      requestId: crypto.randomUUID(),
-      message: applyForm.value.message
+      requestId: newRequestId(),
+      message: applyForm.value.message,
+      envImages: p.category === 2 ? applyForm.value.envImages : undefined,
+      address: p.category === 2 ? applyForm.value.address.trim() : undefined,
+      contactPhone: p.category === 2 ? applyForm.value.contactPhone.trim() : undefined,
+      envNote: p.category === 2 ? applyForm.value.envNote : undefined
     })
+    if (p.category === 2) {
+      // 后端已自动保存本次填写的信息；下次打开「常用信息」列表时重新拉取
+      contactLoaded = false
+    }
     toastSuccess('申请已提交')
     closeDetail()
-  } catch {
-    /* interceptor 已提示 */
+  } catch (e) {
+    /* 有 HTTP 响应时拦截器已经提示；这里兜住 JS / 网络异常，避免再次“点了没反应” */
+    if (!e?.response) toastError('提交失败，请检查网络后重试')
   } finally {
     applying.value = false
   }
+}
+
+/** 幂等请求标识：非 HTTPS 的局域网地址下 crypto.randomUUID 不可用，给一个降级实现 */
+function newRequestId () {
+  try {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return crypto.randomUUID()
+    }
+  } catch {
+    /* 忽略，走降级 */
+  }
+  return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12)
 }
 
 async function offMine () {
@@ -943,4 +1250,99 @@ textarea.m-input { min-height: 96px; resize: vertical; line-height: 1.6; }
   .m-card { animation: none !important; opacity: 1 !important; }
   .m-card, .m-media img { transition: none !important; }
 }
+/* ---------- 寄养环境照片（申请表单） ---------- */
+.m-env-imgs { display: flex; gap: 8px; flex-wrap: wrap; }
+.m-env-img { position: relative; width: 84px; height: 84px; border-radius: 10px; overflow: hidden; }
+.m-env-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.m-env-img button {
+  position: absolute; top: 2px; right: 2px; width: 20px; height: 20px;
+  border: none; border-radius: 50%; background: rgba(0,0,0,.55); color: #fff;
+  font-size: 11px; cursor: pointer; line-height: 1;
+}
+.m-env-add {
+  width: 84px; height: 84px; border: 1px dashed rgba(0,0,0,.18); border-radius: 10px;
+  display: grid; place-items: center; font-size: 12px; color: var(--mkp-ink3); cursor: pointer;
+}
+
+/* 常用寄养信息：按钮 + 选择列表 */
+.m-quick-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: #eef6ff;
+  color: #2b5c96;
+  font-size: 12px;
+}
+.m-quick-btn {
+  border: 1px solid #b9d6f2;
+  background: #fff;
+  color: #2b5c96;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.m-quick-btn:hover { background: #e3f0ff; }
+.m-quick-tip { color: #5b7fa6; }
+
+/* 常用信息选择弹窗 */
+.c-scrim { z-index: 260; }
+.c-modal { max-width: 560px; }
+.c-toolbar { margin-bottom: 12px; }
+.c-form { display: flex; flex-direction: column; gap: 12px; }
+.c-empty {
+  padding: 26px 12px;
+  text-align: center;
+  color: var(--mkp-ink3);
+  font-size: 12.5px;
+  line-height: 1.8;
+}
+.c-list { display: flex; flex-direction: column; gap: 10px; max-height: 52vh; overflow-y: auto; }
+.c-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--mkp-line2);
+  border-radius: 14px;
+  cursor: pointer;
+  transition: all .18s var(--mkp-ease);
+  background: #fff;
+}
+.c-row:hover { border-color: #9fc4ea; background: #f7fbff; }
+.c-row-main { min-width: 0; flex: 1; }
+.c-addr { font-size: 13px; font-weight: 700; color: var(--mkp-ink); word-break: break-word; }
+.c-meta { margin-top: 4px; font-size: 12px; color: var(--mkp-ink2); word-break: break-word; }
+.c-imgs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }
+.c-imgs img { width: 42px; height: 42px; object-fit: cover; border-radius: 8px; border: 1px solid var(--mkp-line2); }
+.c-more { font-size: 11px; color: var(--mkp-ink3); }
+.c-row-actions { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: none; }
+.c-use { padding: 6px 14px; margin-top: 0; border-radius: 10px; font-size: 12px; }
+.c-del {
+  border: none;
+  background: transparent;
+  color: var(--mkp-ink3);
+  font-size: 11.5px;
+  cursor: pointer;
+  text-decoration: underline;
+}
+.c-edit {
+  border: none;
+  background: transparent;
+  color: #2b5c96;
+  font-size: 11.5px;
+  cursor: pointer;
+  text-decoration: underline;
+}
+.m-saved-note {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  color: var(--mkp-ink3);
+}
+
 </style>

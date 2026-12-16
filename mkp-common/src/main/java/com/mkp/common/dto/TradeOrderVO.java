@@ -13,13 +13,14 @@ public class TradeOrderVO {
     private Long payeeId;
     private BigDecimal amount;
     private Integer status;
-    private LocalDateTime payTime;
+    /** 履约时间点（线下结算模式）：送达 / 完成照顾 / 接回 */
+    private LocalDateTime arriveTime;
+    private LocalDateTime careDoneTime;
     private LocalDateTime completeTime;
+    /** 驳回原因（雇主送达后发现环境与照片不符时填写） */
+    private String rejectReason;
     private LocalDateTime expireTime;
     private LocalDateTime createTime;
-    // 凭据：支付单号 / 退款单号（来自 mkp_payment，说明"这笔钱真的动过"）
-    private String paymentNo;
-    private String refundNo;
     // 快照
     private String postingPetName;
     private String postingImage;
@@ -43,18 +44,18 @@ public class TradeOrderVO {
     public void setAmount(BigDecimal amount) { this.amount = amount; }
     public Integer getStatus() { return status; }
     public void setStatus(Integer status) { this.status = status; }
-    public LocalDateTime getPayTime() { return payTime; }
-    public void setPayTime(LocalDateTime payTime) { this.payTime = payTime; }
+    public LocalDateTime getArriveTime() { return arriveTime; }
+    public void setArriveTime(LocalDateTime arriveTime) { this.arriveTime = arriveTime; }
+    public LocalDateTime getCareDoneTime() { return careDoneTime; }
+    public void setCareDoneTime(LocalDateTime careDoneTime) { this.careDoneTime = careDoneTime; }
     public LocalDateTime getCompleteTime() { return completeTime; }
     public void setCompleteTime(LocalDateTime completeTime) { this.completeTime = completeTime; }
+    public String getRejectReason() { return rejectReason; }
+    public void setRejectReason(String rejectReason) { this.rejectReason = rejectReason; }
     public LocalDateTime getExpireTime() { return expireTime; }
     public void setExpireTime(LocalDateTime expireTime) { this.expireTime = expireTime; }
     public LocalDateTime getCreateTime() { return createTime; }
     public void setCreateTime(LocalDateTime createTime) { this.createTime = createTime; }
-    public String getPaymentNo() { return paymentNo; }
-    public void setPaymentNo(String paymentNo) { this.paymentNo = paymentNo; }
-    public String getRefundNo() { return refundNo; }
-    public void setRefundNo(String refundNo) { this.refundNo = refundNo; }
     public String getPostingPetName() { return postingPetName; }
     public void setPostingPetName(String postingPetName) { this.postingPetName = postingPetName; }
     public String getPostingImage() { return postingImage; }

@@ -67,6 +67,13 @@ public class ReviewServiceImpl implements ReviewService {
         review.setRevieweeId(revieweeId);
         review.setRating(dto.getRating());
         review.setContent(dto.getContent() == null ? "" : dto.getContent());
+        if (dto.getTags() != null && !dto.getTags().isBlank()) {
+            String tags = dto.getTags().trim();
+            if (tags.length() > 200) {
+                return R.fail("评价标签不能超过 200 个字符");
+            }
+            review.setTags(tags);
+        }
         reviewMapper.insert(review);
         return R.ok(toVO(review));
     }
@@ -88,6 +95,7 @@ public class ReviewServiceImpl implements ReviewService {
         vo.setRevieweeId(review.getRevieweeId());
         vo.setRating(review.getRating());
         vo.setContent(review.getContent());
+        vo.setTags(review.getTags());
         vo.setCreateTime(review.getCreateTime());
         return vo;
     }

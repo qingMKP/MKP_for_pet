@@ -10,6 +10,7 @@ public class ReviewVO {
     private Long revieweeId;
     private Integer rating;
     private String content;
+    private String tags;
     private LocalDateTime createTime;
 
     public Long getId() { return id; }
@@ -26,6 +27,8 @@ public class ReviewVO {
     public void setRating(Integer rating) { this.rating = rating; }
     public String getContent() { return content; }
     public void setContent(String content) { this.content = content; }
+    public String getTags() { return tags; }
+    public void setTags(String tags) { this.tags = tags; }
     public LocalDateTime getCreateTime() { return createTime; }
     public void setCreateTime(LocalDateTime createTime) { this.createTime = createTime; }
 }

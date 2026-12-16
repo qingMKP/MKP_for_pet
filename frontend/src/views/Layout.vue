@@ -39,6 +39,7 @@ const navGroups = [
   {
     label: '智能',
     items: [
+      { path: '/recipe', label: '智能食谱', icon: 'file-text' },
       { path: '/assistant', label: '智能助手', icon: 'sparkles' },
       { path: '/pet-service', label: '宠物服务', icon: 'heart' }
     ]

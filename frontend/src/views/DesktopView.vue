@@ -8,7 +8,10 @@
       </router-link>
 
       <nav class="d-nav" aria-label="主导航">
-        <router-link v-for="n in nav" :key="n.to" :to="n.to">{{ n.label }}</router-link>
+        <router-link v-for="n in nav" :key="n.to" :to="n.to">{{ n.label }}<i
+          v-if="n.to === '/trades' && tradeBadge.total > 0"
+          class="nav-badge"
+        >{{ tradeBadge.total > 99 ? '99+' : tradeBadge.total }}</i></router-link>
       </nav>
 
       <div class="d-actions">
@@ -83,6 +86,7 @@ import { ref, onMounted, onBeforeUnmount } from 'vue'
 import '../assets/mkp/mkp.css'
 import { initMkpReveal } from '../utils/mkpReveal'
 import { getUnreadCount } from '../api'
+import { tradeBadge } from '../utils/tradeBadge'
 import FilmWall from '../components/FilmWall.vue'
 
 const demoAvatar = '/mkp/home/a04.png'
@@ -96,18 +100,18 @@ const scrolled = ref(false)
 const nav = [
   { to: '/square', label: '社交广场' },
   { to: '/market', label: '交易市场' },
-  { to: '/trades', label: '我的交易' },
   { to: '/recipe', label: '智能食谱' },
+  { to: '/trades', label: '我的交易' },
   { to: '/assistant', label: '智能助手' },
   { to: '/pet-service', label: '宠物服务' }
 ]
 
 const cards = [
-  { to: '/square', label: '社交广场', sub: '去广场逛逛', img: '/mkp/home/p06.jpg', alt: '夕阳下遛狗的温馨照片' },
-  { to: '/market', label: '交易市场', sub: '寄养与出售信息', img: '/mkp/home/p08.jpg', alt: '可爱的宠物照片' },
-  { to: '/recipe', label: '智能食谱', sub: '分享与 AI 配餐', img: '/mkp/home/p03.jpg', alt: '宠物进食的照片' },
-  { to: '/assistant', label: '智能助手', sub: '向助手提问', img: '/mkp/home/p09.jpg', alt: '毛茸茸的宠物照片' },
-  { to: '/pet-service', label: '宠物服务', sub: '预约服务', img: '/mkp/home/p05.jpg', alt: '与宠物在户外玩耍的照片' }
+  { to: '/square', label: '社交广场', sub: '去广场逛逛', img: '/mkp/wall/w3-superdog.jpg', alt: '穿披风的白色小狗' },
+  { to: '/market', label: '交易市场', sub: '寄养与出售信息', img: '/mkp/wall/w6.jpg', alt: '车里的柯基' },
+  { to: '/recipe', label: '智能食谱', sub: '分享与 AI 配餐', img: '/mkp/wall/w8-labrador.jpg', alt: '拉布拉多的照片' },
+  { to: '/assistant', label: '智能助手', sub: '向助手提问', img: '/mkp/wall/w4-husky.jpg', alt: '盖着毯子睡觉的哈士奇' },
+  { to: '/pet-service', label: '宠物服务', sub: '预约服务', img: '/mkp/wall/w5-bunny.jpg', alt: '戴着针织帽的白色兔子' }
 ]
 
 let dispose
@@ -216,21 +220,22 @@ onBeforeUnmount(() => {
 
 /* ---------- 功能入口行（主视觉下方的紧凑入口） ---------- */
 .d-quick {
-  display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+  /* 五个入口同一行：等宽五列，minmax(0,1fr) 防止长文字把列撑开 */
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px;
   padding: 0 0 4px;
 }
 .dq {
-  display: flex; align-items: center; gap: 12px;
+  display: flex; align-items: center; gap: 10px;
   background: #fff; border: 1px solid var(--mkp-line);
-  border-radius: 18px; padding: 10px 14px 10px 10px;
+  border-radius: 16px; padding: 9px 12px 9px 9px;
   box-shadow: var(--mkp-sh1);
   transition: transform .18s var(--mkp-ease), box-shadow .18s var(--mkp-ease), border-color .18s var(--mkp-ease);
 }
 .dq:hover { transform: translateY(-2px); box-shadow: var(--mkp-sh2); border-color: #D6CEC0; }
-.dq-img { width: 52px; height: 52px; border-radius: 12px; object-fit: cover; flex: none; }
+.dq-img { width: 46px; height: 46px; border-radius: 11px; object-fit: cover; flex: none; }
 .dq-tx { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
-.dq-tx b { font-size: 14.5px; font-weight: 650; }
-.dq-tx small { color: var(--mkp-ink3); font-size: 12px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dq-tx b { font-size: 13.5px; font-weight: 650; }
+.dq-tx small { color: var(--mkp-ink3); font-size: 11.5px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dq-arr { margin-left: auto; color: var(--mkp-ink3); transition: transform .18s var(--mkp-ease), color .18s var(--mkp-ease); }
 .dq:hover .dq-arr { transform: translateX(3px); color: var(--mkp-accent-deep); }
 
@@ -256,7 +261,11 @@ onBeforeUnmount(() => {
 .d-bar-sep { width: 1px; height: 26px; background: rgba(255, 255, 255, .22); }
 
 @media (max-width: 1180px) {
-  .d-quick { grid-template-columns: repeat(2, 1fr); }
+  /* 屏幕变窄后五列会挤，退回三列；再窄退两列、一列 */
+  .d-quick { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 860px) {
+  .d-quick { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 900px) {
   .d-nav { display: none; }
@@ -268,5 +277,3 @@ onBeforeUnmount(() => {
   .d-top { padding: 12px 16px; }
 }
 </style>
-
-

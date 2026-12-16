@@ -9,50 +9,52 @@ import org.apache.ibatis.annotations.Update;
 
 import java.util.List;
 
+/**
+ * 订单状态流转（线下结算模式）。
+ *
+ * 平台只做撮合与履约记录，不代收、不托管，所以这里没有「支付/退款/结算」，
+ * 只有四个履约动作的条件更新：
+ *   0 待送达 → 1 履约中（雇主确认送达）
+ *   1 履约中 → 2 待确认接回（照看者确认完成照顾）
+ *   2 待确认接回 → 3 已完成（雇主确认接回）
+ *   0 → 4 已取消（任一方取消 / 超时未送达）
+ *   0 → 5 已驳回（送达时发现环境与照片不符）
+ *
+ * 状态一律 CAS：WHERE status = 期望值，影响行数为 0 即并发冲突，绝不静默成功。
+ */
 @Mapper
 public interface TradeOrderMapper extends BaseMapper<TradeOrder> {
 
-    /** 原子支付：0待支付 -> 1托管中，防重复支付 */
-    @Update("UPDATE mkp_trade_order SET status = 1, pay_time = NOW() WHERE id = #{id} AND status = 0 AND deleted = 0")
-    int markPaid(@Param("id") Long id);
+    /** 雇主确认已送达：0 → 1 */
+    @Update("UPDATE mkp_trade_order SET status = 1, arrive_time = NOW() "
+            + "WHERE id = #{id} AND status = 0 AND deleted = 0")
+    int markArrived(@Param("id") Long id);
 
-    /** 原子开始履约：1托管中 -> 2履约中 */
-    @Update("UPDATE mkp_trade_order SET status = 2 WHERE id = #{id} AND status = 1 AND deleted = 0")
-    int markStart(@Param("id") Long id);
+    /** 照看者确认完成照顾：1 → 2 */
+    @Update("UPDATE mkp_trade_order SET status = 2, care_done_time = NOW() "
+            + "WHERE id = #{id} AND status = 1 AND deleted = 0")
+    int markCareDone(@Param("id") Long id);
 
-    /** 原子结束履约：2履约中 -> 3待结算 */
-    @Update("UPDATE mkp_trade_order SET status = 3 WHERE id = #{id} AND status = 2 AND deleted = 0")
-    int markFinish(@Param("id") Long id);
+    /** 雇主确认接回：2 → 3 */
+    @Update("UPDATE mkp_trade_order SET status = 3, complete_time = NOW() "
+            + "WHERE id = #{id} AND status = 2 AND deleted = 0")
+    int markCompleted(@Param("id") Long id);
 
-    /** 原子完成：from -> 4已完成（寄养 from=3 待结算；出售 from=1 托管中） */
-    @Update("UPDATE mkp_trade_order SET status = 4, complete_time = NOW() WHERE id = #{id} AND status = #{from} AND deleted = 0")
-    int markComplete(@Param("id") Long id, @Param("from") Integer from);
-
-    /** 原子取消：0待支付 -> 5已取消 */
-    @Update("UPDATE mkp_trade_order SET status = 5 WHERE id = #{id} AND status = 0 AND deleted = 0")
+    /** 送达前取消：0 → 4 */
+    @Update("UPDATE mkp_trade_order SET status = 4 WHERE id = #{id} AND status = 0 AND deleted = 0")
     int markCancelled(@Param("id") Long id);
 
-    /** 原子退款：1托管中 -> 6已退款 */
-    @Update("UPDATE mkp_trade_order SET status = 6 WHERE id = #{id} AND status = 1 AND deleted = 0")
-    int markRefunded(@Param("id") Long id);
+    /** 送达时驳回：0 → 5 */
+    @Update("UPDATE mkp_trade_order SET status = 5 WHERE id = #{id} AND status = 0 AND deleted = 0")
+    int markRejected(@Param("id") Long id);
 
-    /** 超时关单：只有"仍待支付且已到期"的订单才会被取消（到期时间是硬条件，防止误关） */
-    @Update("UPDATE mkp_trade_order SET status = 5 WHERE id = #{id} AND status = 0 "
+    /** 超时未送达：只有「仍待送达且已到期」的订单才会被关闭（到期时间是硬条件） */
+    @Update("UPDATE mkp_trade_order SET status = 4 WHERE id = #{id} AND status = 0 "
             + "AND expire_time IS NOT NULL AND expire_time < NOW() AND deleted = 0")
     int markExpired(@Param("id") Long id);
 
-    /** 待支付且已超时的订单 ID（关单任务扫描用，分页限速） */
+    /** 待送达且已超时的订单 ID（关单任务扫描用，分页限速） */
     @Select("SELECT id FROM mkp_trade_order WHERE status = 0 AND expire_time IS NOT NULL AND expire_time < NOW() "
             + "AND deleted = 0 ORDER BY id LIMIT #{limit}")
     List<Long> findExpiredIds(@Param("limit") int limit);
-
-    /** 出售：已付款但买家超过 N 小时未确认收货的订单 ID（自动确认用） */
-    @Select("SELECT id FROM mkp_trade_order WHERE status = 1 AND category = 3 AND pay_time IS NOT NULL "
-            + "AND pay_time < DATE_SUB(NOW(), INTERVAL #{hours} HOUR) AND deleted = 0 ORDER BY id LIMIT #{limit}")
-    List<Long> findSaleToAutoConfirmIds(@Param("hours") int hours, @Param("limit") int limit);
-
-    /** 寄养：已进入"待结算"但主人超过 N 小时未确认的订单 ID（自动结算用） */
-    @Select("SELECT id FROM mkp_trade_order WHERE status = 3 "
-            + "AND update_time < DATE_SUB(NOW(), INTERVAL #{hours} HOUR) AND deleted = 0 ORDER BY id LIMIT #{limit}")
-    List<Long> findSettlingToAutoSettleIds(@Param("hours") int hours, @Param("limit") int limit);
 }
