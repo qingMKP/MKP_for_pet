@@ -6,7 +6,7 @@ const routes = [
     name: 'Login',
     component: () => import('../views/Login.vue')
   },
-  /* ===== 新版界面（Desktop / 社交广场 / 交易市场 / 我的交易 / 发布交易 / 宠物服务），独立全屏布局 ===== */
+  /* ===== 新版界面（Desktop / 社交广场 / 交易市场 / 我的交易 / 发布交易），独立全屏布局 ===== */
   {
     path: '/desktop',
     name: 'Desktop',
@@ -31,11 +31,6 @@ const routes = [
     path: '/publish',
     name: 'Publish',
     component: () => import('../views/Publish.vue')
-  },
-  {
-    path: '/pet-service',
-    name: 'PetService',
-    component: () => import('../views/PetService.vue')
   },
   /* ===== 智能食谱节点：分享自制食谱 + AI 营养配餐 ===== */
   {

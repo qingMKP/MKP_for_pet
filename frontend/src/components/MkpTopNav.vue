@@ -6,13 +6,13 @@ import { tradeBadge } from '../utils/tradeBadge'
 import '../assets/mkp/mkp.css'
 
 /* ==========================================================================
-   MKP 统一顶栏（交易市场 / 社交广场 / 我的交易 / 宠物服务 / 发布交易 共用）
+   MKP 统一顶栏（交易市场 / 社交广场 / 我的交易 / 智能助手 / 发布交易 共用）
    - 导航节点固定 5 个，不含「发布交易」；右侧「发布交易」按钮跳 /publish
    - 搜索框回车 → 去交易市场按关键词查（/market?q=）
    ========================================================================== */
 const props = defineProps({
   active: { type: String, default: '' },
-  /* 这三个开关给「我的交易 / 智能助手 / 宠物服务」用：只留 品牌 + 导航 + 头像 */
+  /* 这三个开关给「我的交易 / 智能助手」等页面用：只留 品牌 + 导航 + 头像 */
   showSearch: { type: Boolean, default: true },
   showAction: { type: Boolean, default: true },
   /* 宽版内容页（如智能助手 1440 宽）需要导航同宽对齐 */
@@ -32,8 +32,7 @@ const nav = [
   { to: '/market', label: '交易市场' },
   { to: '/recipe', label: '智能食谱' },
   { to: '/trades', label: '我的交易' },
-  { to: '/assistant', label: '智能助手' },
-  { to: '/pet-service', label: '宠物服务' }
+  { to: '/assistant', label: '智能助手' }
 ]
 
 const q = ref('')

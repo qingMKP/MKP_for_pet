@@ -2,8 +2,8 @@
 
 一个基于 **Spring Cloud 微服务 + Vue 3** 的宠物社区平台，覆盖内容社区、宠物交易（信息撮合、线下结算）与 AI 助手三大板块。
 
-- **后端**：9 个可独立部署的微服务 + 2 个公共模块，JDK 21 / Spring Boot 3.5 / Spring Cloud 2025 / Spring Cloud Alibaba 2025 / Nacos
-- **前端**：Vue 3 + Vite + Element Plus + ECharts，共 24 个页面（含 6 个后台管理页）
+- **后端**：8 个可独立部署的微服务 + 2 个公共模块，JDK 21 / Spring Boot 3.5 / Spring Cloud 2025 / Spring Cloud Alibaba 2025 / Nacos
+- **前端**：Vue 3 + Vite + Element Plus + ECharts，共 23 个页面（含 6 个后台管理页）
 - **中间件**：MySQL 8 / Redis 7（缓存与计数）/ Milvus 3.0（向量库）/ Elasticsearch 7.17 + IK / 阿里云 OSS
 - **AI**：Spring AI 1.1 + Spring AI Alibaba 1.1（DashScope / Qwen）、ChatClient + 原生工具调用、DashScope text-embedding-v3（1024 维）+ Milvus HNSW 向量检索（父子块 + FAQ 双集合）
 
@@ -15,7 +15,6 @@
 | 内容社区 | 发帖（图文，OSS 上传）、话题、评论、点赞、浏览量、全文检索 |
 | 好友与私信 | 好友关系、会话消息、未读通知 |
 | 宠物交易 | 发布（寄养 / 出售）、申请与接受（寄养需环境照片/地址/电话，成功后自动记住常用寄养信息；个人中心可新增/编辑/删除常用地址，申请时可点「常用信息」从列表一键填入；寄养申请与常用信息的地址栏支持「定位当前位置」一键填入大致地址，门牌号由用户补全）、履约状态机（待送达→履约中→待确认接回→已完成）、驳回、评价、交易广场 SSE 实时刷新。**平台仅提供信息撮合，费用由双方当面结算，不代收、不托管** |
-| 宠物服务 · 健康自查 | 针对宠物当前异常表现生成结构化自查报告（可能原因 / 家庭护理 / 就医阈值 / 饮食原则），可复用「我的宠物」档案或手动填写；不做确诊、不替代面诊。与智能助手分工：这里是一次性健康自查，智能助手负责通用多轮问答与知识库/社区/集市检索 |
 | 智能食谱 | 个人中心「我的宠物」统一管理宠物档案；食材营养库、自制食谱分享（点赞/收藏/评论）、AI 营养配餐支持选用档案或临时填写（不保存），营养引擎校验 + 禁忌拦截 |
 | AI 助手 | Spring AI Alibaba（Qwen + DashScope Embedding）、原生工具调用（知识库 / 社区 / 集市）、SSE 流式输出、RAG 语义检索、Prompt 模板管理 |
 | 后台管理 | 仪表盘、用户、帖子、评论、知识库、Prompt 模板 |
@@ -38,7 +37,6 @@ flowchart TB
         CHAT[mkp-chat :8084]
         BOT["mkp-chatbot :8085<br/>Spring AI / RAG"]
     PET["mkp-pet :8086<br/>交易 / 履约记录"]
-        PSVC[mkp-pet-service :8087]
     end
     subgraph infra [中间件]
         MYSQL[(MySQL 8)]
@@ -51,8 +49,8 @@ flowchart TB
     EXT[DeepSeek / DashScope]
 
     U --> NG --> GW
-    GW --> AUTH & USER & POST & CHAT & BOT & PET & PSVC
-    AUTH & USER & POST & CHAT & BOT & PET & PSVC -. 注册与发现 .-> NACOS
+    GW --> AUTH & USER & POST & CHAT & BOT & PET
+    AUTH & USER & POST & CHAT & BOT & PET -. 注册与发现 .-> NACOS
     POST -. 查询作者 .-> USER
     PET -. 查询用户 .-> USER
     BOT -. 查询用户 .-> USER
@@ -61,7 +59,7 @@ flowchart TB
     BOT --> MILVUS
     POST --> ES
     POST & USER & PET --> OSS
-    BOT & PSVC --> EXT
+    BOT --> EXT
 ```
 
 ## 模块说明
@@ -77,7 +75,6 @@ flowchart TB
 | `mkp-chat` | 8084 | 会话消息、未读通知 | 跨服务用户信息 Redis 缓存 |
 | `mkp-chatbot` | 8085 | AI 助手：Spring AI ChatClient、`@Tool` 工具、RAG、Prompt 模板 | Qwen 对话 + DashScope 向量化；Milvus 父子块向量检索 + 多级降级 |
 | `mkp-pet` | 8086 | 发布单 / 申请 / 履约订单 / 评价 / 交易广场 SSE | 6 态履约状态机 + CAS 条件更新；线下结算，平台不经手资金 |
-| `mkp-pet-service` | 8087 | 宠物养护 AI 建议 | Spring AI ChatClient + Qwen（可切 DeepSeek） |
 | `mkp-recipe` | 8088 | 智能食谱：宠物档案 / 食材营养库 / 食谱分享 / AI 配餐 | RER-MER 营养引擎（纯规则）+ 模型出创意、系统算营养与禁忌校验 |
 
 ## 快速开始
@@ -175,7 +172,6 @@ MKP/
 ├── mkp-chat/            私信会话
 ├── mkp-chatbot/         AI 助手（Spring AI / RAG / Prompt 模板）
 ├── mkp-pet/             集市交易、履约记录、评价
-├── mkp-pet-service/     宠物养护 AI 建议
 ├── mkp-recipe/          智能食谱：档案、食材库、食谱分享、AI 配餐
 ├── frontend/            Vue 3 前端（含后台管理）
 └── src/main/resources/  MKP.sql 基础建表脚本（增量迁移脚本见仓库外 MKP实验/db/）

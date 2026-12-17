@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-/** 宠物档案：食谱与宠物服务共用的基础数据，只允许本人读写 */
+/** 宠物档案：AI 配餐的基础数据，只允许本人读写 */
 @RestController
 @RequestMapping("/api/pet-profile")
 public class PetProfileController {

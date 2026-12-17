@@ -252,8 +252,7 @@ const nav = [
   { to: '/market', label: '交易市场' },
   { to: '/recipe', label: '智能食谱' },
   { to: '/trades', label: '我的交易' },
-  { to: '/assistant', label: '智能助手' },
-  { to: '/pet-service', label: '宠物服务' }
+  { to: '/assistant', label: '智能助手' }
 ]
 
 /* ---------------- 页面状态 ---------------- */

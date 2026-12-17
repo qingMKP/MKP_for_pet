@@ -4,7 +4,7 @@ import { renderMarkdown } from '../utils/markdown'
 
 /**
  * 大模型回答的统一 Markdown 排版组件。
- * 智能助手消息与宠物服务建议报告共用，避免两处各写一套渲染/样式。
+ * 智能助手消息使用，统一 Markdown 渲染与样式。
  */
 const props = defineProps({
   content: { type: String, default: '' },

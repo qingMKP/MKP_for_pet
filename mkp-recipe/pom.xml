@@ -11,13 +11,13 @@
     <artifactId>mkp-recipe</artifactId>
 
     <!--
-        智能食谱服务（第 9 个微服务）
+        智能食谱服务
         职责边界：
           · 用户自制食谱的分享（发布 / 列表 / 详情 / 点赞 / 收藏 / 评论）
           · 宠物档案（食谱与营养计算的前置数据）
           · 营养引擎（RER/MER 计算、食材营养反算、钙磷比与禁忌校验）—— 纯规则代码，可单测
           · AI 配餐生成：模型只出「创意」（食材 + 克数 + 步骤），正确性由营养引擎算和校验
-        不做：疾病诊断（归 mkp-pet-service）、平台资源检索（归 mkp-chatbot）
+        不做：疾病诊断（平台不提供诊断）、平台资源检索（归 mkp-chatbot）
     -->
     <dependencies>
         <dependency>
@@ -65,7 +65,7 @@
             <artifactId>aliyun-sdk-oss</artifactId>
             <version>3.17.4</version>
         </dependency>
-        <!-- AI：与 mkp-pet-service 同款，自带模型能力，不依赖其它服务先启动 -->
+        <!-- AI：自带模型能力，不依赖其它服务先启动 -->
         <dependency>
             <groupId>com.alibaba.cloud.ai</groupId>
             <artifactId>spring-ai-alibaba-starter-dashscope</artifactId>

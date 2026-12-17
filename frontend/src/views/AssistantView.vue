@@ -298,11 +298,6 @@ onMounted(async () => {
           <span class="a-status" :class="{ 'is-busy': streaming }">
             <i aria-hidden="true"></i>{{ streaming ? '正在回答…' : '在线 · 问答与检索' }}
           </span>
-          <router-link
-            class="a-scope-link"
-            to="/pet-service"
-            title="宠物有具体异常表现？去「宠物服务」做结构化健康自查"
-          >健康自查 →</router-link>
         </header>
 
         <div v-show="showQuick" class="a-quick" aria-label="快捷提问">
@@ -323,9 +318,7 @@ onMounted(async () => {
             <h3>{{ activeTitle }}</h3>
             <p>
               喂养、寄养、领养、社区帖子和交易信息都可以问我，也可以让我帮你查知识库。
-              如果宠物现在有具体的异常表现，建议去
-              <router-link class="a-welcome-link" to="/pet-service">宠物服务 · 健康自查</router-link>
-              做结构化自查。
+              如果宠物出现持续或加重的异常表现，请及时咨询线下兽医。
             </p>
           </div>
 
@@ -625,21 +618,6 @@ onMounted(async () => {
 .a-status i { width: 6px; height: 6px; border-radius: 50%; background: var(--mkp-online); display: block; }
 .a-status.is-busy i { background: var(--mkp-star); animation: a-pulse 1.2s ease-in-out infinite; }
 @keyframes a-pulse { 50% { opacity: .3; } }
-.a-scope-link {
-  margin-left: auto;
-  flex: none;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: #eef6ff;
-  border: 1px solid #d5e6f8;
-  color: #2b5c96;
-  font-size: 11.5px;
-  font-weight: 600;
-  text-decoration: none;
-  transition: all .18s var(--mkp-ease);
-}
-.a-scope-link:hover { background: #e3f0ff; border-color: #b9d6f2; }
-
 .a-quick { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 20px 0; flex: none; }
 .a-chip {
   display: inline-flex; align-items: center; gap: 6px;
@@ -671,7 +649,6 @@ onMounted(async () => {
 }
 .a-welcome h3 { font-size: 16px; font-weight: 800; }
 .a-welcome p { font-size: 13px; color: var(--mkp-ink3); line-height: 1.7; }
-.a-welcome-link { color: #2b5c96; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 
 /* 消息 */
 .a-msg { display: flex; gap: 10px; max-width: 100%; }

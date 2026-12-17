@@ -190,9 +190,6 @@ export const adminAddKnowledge = (data) => api.post('/admin/chatbot/knowledge', 
 export const adminUpdateKnowledge = (id, data) => api.put(`/admin/chatbot/knowledge/${id}`, data)
 export const adminBatchDeleteKnowledge = (ids) => api.delete('/admin/chatbot/knowledge/batch', { data: ids })
 
-/* pet service 宠物服务（大模型建议） */
-export const getPetAdvice = (data) => api.post('/pet-service/advice', data)
-
 /* 交易平台（发布单/申请/订单/评价） */
 export const getPostingList = (params) => api.get('/posting/list', { params })
 export const getPostingDetail = (id) => api.get(`/posting/${id}`)
@@ -259,7 +256,7 @@ export const generateRecipeByAi = (data) => api.post('/recipe/ai/generate', data
 /* 食材营养库（发布表单做联想与禁忌提示） */
 export const getIngredientList = (params) => api.get('/ingredient/list', { params })
 
-/* 宠物档案（个人中心「我的宠物」管理，食谱 / AI 配餐 / 宠物服务共用） */
+/* 宠物档案（个人中心「我的宠物」管理，AI 配餐复用） */
 export const getPetProfiles = () => api.get('/pet-profile/list')
 export const createPetProfile = (data) => api.post('/pet-profile', data)
 export const updatePetProfile = (id, data) => api.put(`/pet-profile/${id}`, data)

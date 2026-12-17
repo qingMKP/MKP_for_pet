@@ -415,7 +415,7 @@ onBeforeUnmount(() => {
             <section id="pet-profiles" class="pf-card glass">
               <div class="pf-card-head">
                 <h3>我的宠物</h3>
-                <span class="pf-note">建档一次，AI 配餐 / 宠物服务共用</span>
+                <span class="pf-note">建档一次，AI 配餐可直接复用</span>
               </div>
               <PetProfileManager />
             </section>

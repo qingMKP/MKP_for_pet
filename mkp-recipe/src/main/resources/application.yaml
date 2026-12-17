@@ -54,9 +54,6 @@ springdoc:
 
 # 食谱业务参数
 mkp:
-  internal:
-    # 服务间 /internal/** 校验令牌：必须与 mkp-pet-service 配置一致，否则对方读不到宠物档案
-    token: ${MKP_INTERNAL_TOKEN:mkp-internal-dev-token}
   recipe:
     ai:
       enabled: true                 # 关掉后 AI 生成接口直接返回「未开启」，前端仍可手写食谱

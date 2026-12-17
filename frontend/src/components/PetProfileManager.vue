@@ -7,7 +7,7 @@ import { toastSuccess, toastError } from '../utils/toast'
 
 /**
  * 宠物档案管理（个人中心用）：
- *   建档一次，AI 配餐与宠物服务都能直接复用。列表 / 新增 / 编辑 / 删除。
+ *   建档一次，AI 配餐可直接复用。列表 / 新增 / 编辑 / 删除。
  */
 const list = ref([])
 const loading = ref(true)
@@ -125,7 +125,7 @@ onMounted(load)
       <div v-if="loading" class="pp-empty">加载中…</div>
       <div v-else-if="!list.length" class="pp-empty">
         还没有宠物档案。<br />
-        在这里建档一次，AI 配餐和宠物服务都能直接复用；临时用一次也可以不保存。
+        在这里建档一次，AI 配餐可以直接复用；临时用一次也可以不保存。
       </div>
       <div v-else class="pp-list">
         <article v-for="p in list" :key="p.id" class="pp-row">
