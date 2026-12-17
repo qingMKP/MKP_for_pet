@@ -4,10 +4,13 @@ import lombok.Data;
 
 import java.util.List;
 
-/** AI 配餐请求：必须绑定一只宠物档案，目标决定能量系数 */
+/** AI 配餐请求：可绑定宠物档案，也可带一份临时宠物信息（不保存） */
 @Data
 public class RecipeAiRequestDTO {
+    /** 已保存的宠物档案 id；与 tempProfile 二选一 */
     private Long profileId;
+    /** 临时宠物信息：profileId 为空时使用，只在本次计算中生效，不落库 */
+    private RecipeAiTempProfileDTO tempProfile;
     /** daily / loss / gain / digest / postop */
     private String purpose;
     /** 家里已有的食材，可选，作为「优先使用」提示给模型 */

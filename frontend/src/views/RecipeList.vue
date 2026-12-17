@@ -13,7 +13,7 @@ import { toast, toastError } from '../utils/toast'
 /* ================================================================
    智能食谱（列表页）
    - 定位：营养均衡配餐。不是发帖子，也不是问诊。
-   - 两条入口：① 分享自己的食谱  ② 让 AI 按宠物档案配一套（带营养校验）
+   - 两条入口：① 分享自己的食谱  ② 让 AI 按宠物档案或临时填写的宠物信息配一套（带营养校验）
    - 与另外两个 AI 节点的边界：
        知识问答/找帖子找交易 → 智能助手
        宠物健康与症状判断   → 宠物服务
@@ -83,6 +83,10 @@ const aiOpen = ref(false)
 const aiLoading = ref(false)
 const profiles = ref([])
 const profileId = ref(null)
+/* 配餐对象：profile = 用我的宠物档案；temp = 临时填写一次，不保存 */
+const petMode = ref('profile')
+const tempPet = ref(blankTempPet())
+const savingTemp = ref(false)
 const aiPurpose = ref('daily')
 const aiExisting = ref('')
 const aiNotes = ref('')
@@ -102,62 +106,99 @@ const forbiddenHits = computed(() =>
   })
 )
 
-const creatingProfile = ref(false)
-const newProfile = ref({ name: '', species: '猫', breed: '', ageMonth: '', weightKg: '', neutered: 1, activity: 2 })
+function blankTempPet () {
+  return { name: '', species: '猫', breed: '', ageMonth: '', weightKg: '', neutered: 1, activity: 2 }
+}
 
 async function openAi () {
   aiOpen.value = true
   aiResult.value = null
-  if (!profiles.value.length) await loadProfiles()
+  await loadProfiles()
 }
 
 async function loadProfiles () {
   try {
     profiles.value = (await getPetProfiles()) || []
-    if (profiles.value.length && !profileId.value) profileId.value = profiles.value[0].id
-    creatingProfile.value = profiles.value.length === 0
   } catch {
     profiles.value = []
-    creatingProfile.value = true
+  }
+  if (!profiles.value.length) {
+    // 没有档案时直接给临时填写，不再强制先建档
+    profileId.value = null
+    petMode.value = 'temp'
+  } else if (!profiles.value.some((p) => p.id === profileId.value)) {
+    profileId.value = profiles.value[0].id
+    petMode.value = 'profile'
   }
 }
 
-async function saveProfile () {
-  const p = newProfile.value
-  if (!p.name.trim()) return toastError('请填写宠物昵称')
-  if (!p.weightKg) return toastError('请填写体重，营养计算必需')
+function tempPayload () {
+  const t = tempPet.value
+  return {
+    name: (t.name || '').trim(),
+    species: t.species,
+    breed: t.breed || '',
+    ageMonth: t.ageMonth === '' ? 0 : Number(t.ageMonth),
+    weightKg: Number(t.weightKg),
+    neutered: Number(t.neutered),
+    activity: Number(t.activity)
+  }
+}
+
+function validateTemp (needName = false) {
+  const t = tempPet.value
+  if (needName && !(t.name || '').trim()) return '先给宠物起个昵称，再保存为档案'
+  if (!t.weightKg) return '请填写体重（kg），营养计算必需'
+  const w = Number(t.weightKg)
+  if (!Number.isFinite(w) || w <= 0) return '请填写正确的体重（kg）'
+  if (w > 100) return '体重请填写 100kg 以内的数值'
+  if (t.ageMonth !== '' && (!Number.isFinite(Number(t.ageMonth)) || Number(t.ageMonth) < 0)) {
+    return '月龄请填写 0 以上的数字'
+  }
+  return ''
+}
+
+/** 临时填写后，如果用户想长期复用，可以顺手存成宠物档案 */
+async function saveTempAsProfile () {
+  if (savingTemp.value) return
+  const err = validateTemp(true)
+  if (err) return toastError(err)
+  savingTemp.value = true
   try {
-    const created = await createPetProfile({
-      name: p.name.trim(),
-      species: p.species,
-      breed: p.breed,
-      ageMonth: p.ageMonth === '' ? 0 : Number(p.ageMonth),
-      weightKg: Number(p.weightKg),
-      neutered: Number(p.neutered),
-      activity: Number(p.activity)
-    })
+    const created = await createPetProfile(tempPayload())
     await loadProfiles()
     profileId.value = created.id
-    creatingProfile.value = false
-    toast('档案已建立')
-  } catch { /* 拦截器已提示 */ }
+    petMode.value = 'profile'
+    toast('已保存为宠物档案')
+  } catch {
+    /* 拦截器已提示 */
+  } finally {
+    savingTemp.value = false
+  }
 }
 
 async function generate () {
-  if (!profileId.value) return toastError('请先选择一只宠物')
+  if (petMode.value === 'profile') {
+    if (!profileId.value) return toastError('请选择一只宠物档案，或切换到「临时填写」')
+  } else {
+    const err = validateTemp()
+    if (err) return toastError(err)
+  }
   if (onlyExisting.value && !existingList.value.length) {
     return toastError('打开「只用现有食材」时，请先填写家里有的食材')
   }
   aiLoading.value = true
   aiResult.value = null
   try {
-    aiResult.value = await generateRecipeByAi({
-      profileId: profileId.value,
+    const payload = {
       purpose: aiPurpose.value,
       existingIngredients: existingList.value,
       onlyExisting: onlyExisting.value,
       notes: aiNotes.value
-    })
+    }
+    if (petMode.value === 'profile') payload.profileId = profileId.value
+    else payload.tempProfile = tempPayload()
+    aiResult.value = await generateRecipeByAi(payload)
   } catch {
     /* 拦截器已提示 */
   } finally {
@@ -178,13 +219,14 @@ function useDraft () {
     steps: (d.steps || []).map((s, i) => `${i + 1}. ${s}`).join('\n'),
     portionG: d.portionG,
     mealsPerDay: d.mealsPerDay,
-    profileId: profileId.value,
+    profileId: petMode.value === 'profile' ? profileId.value : null,
     source: 'ai'
   }))
   router.push('/recipe/publish')
 }
 
 const currentSpecies = computed(() => {
+  if (petMode.value === 'temp') return tempPet.value.species || '猫'
   const p = profiles.value.find((x) => x.id === profileId.value)
   return p ? p.species : '猫'
 })
@@ -319,47 +361,74 @@ onMounted(() => {
         </div>
 
         <div class="r-modal-body">
-          <!-- 建档 -->
-          <div v-if="creatingProfile" class="r-sec">
-            <h4>先建一份宠物档案</h4>
-            <p class="r-hint">营养计算需要体重与绝育状态，档案一次填写、长期复用。</p>
-            <div class="r-form">
-              <label class="fld"><span>昵称</span><input v-model="newProfile.name" placeholder="如：豆豆" /></label>
-              <label class="fld">
-                <span>物种</span>
-                <select v-model="newProfile.species"><option>猫</option><option>狗</option><option>其他</option></select>
-              </label>
-              <label class="fld"><span>品种</span><input v-model="newProfile.breed" placeholder="选填" /></label>
-              <label class="fld"><span>月龄</span><input v-model="newProfile.ageMonth" type="number" min="0" placeholder="如 30" /></label>
-              <label class="fld"><span>体重（kg）</span><input v-model="newProfile.weightKg" type="number" min="0" step="0.1" placeholder="如 5.0" /></label>
-              <label class="fld">
-                <span>绝育</span>
-                <select v-model="newProfile.neutered">
-                  <option :value="1">已绝育</option><option :value="0">未绝育</option><option :value="2">不清楚</option>
-                </select>
-              </label>
-              <label class="fld">
-                <span>活动量</span>
-                <select v-model="newProfile.activity">
-                  <option :value="1">低（多数时间睡觉）</option>
-                  <option :value="2">中等</option>
-                  <option :value="3">高（每天疯跑）</option>
-                </select>
-              </label>
+          <!-- 配餐对象 -->
+          <div class="r-sec">
+            <div class="r-pet-tabs" role="tablist" aria-label="配餐对象">
+              <button
+                type="button" role="tab" class="r-pet-tab"
+                :class="{ on: petMode === 'profile' }"
+                :aria-selected="petMode === 'profile'"
+                @click="petMode = 'profile'"
+              >用我的宠物档案</button>
+              <button
+                type="button" role="tab" class="r-pet-tab"
+                :class="{ on: petMode === 'temp' }"
+                :aria-selected="petMode === 'temp'"
+                @click="petMode = 'temp'"
+              >临时填写</button>
             </div>
-            <button class="btn btn-dark" type="button" @click="saveProfile">保存档案</button>
-          </div>
 
-          <!-- 参数 -->
-          <div v-else class="r-sec">
-            <label class="fld">
-              <span>给谁配餐</span>
-              <select v-model="profileId">
-                <option v-for="p in profiles" :key="p.id" :value="p.id">
-                  {{ p.name }}（{{ p.species }}，{{ p.weightKg }}kg）
-                </option>
-              </select>
-            </label>
+            <template v-if="petMode === 'profile'">
+              <label v-if="profiles.length" class="fld">
+                <span>给谁配餐</span>
+                <select v-model="profileId">
+                  <option v-for="p in profiles" :key="p.id" :value="p.id">
+                    {{ p.name }}（{{ p.species }}{{ p.breed ? ' · ' + p.breed : '' }}，{{ p.weightKg }}kg）
+                  </option>
+                </select>
+              </label>
+              <div v-else class="r-pet-empty">
+                还没有宠物档案。可以先切到「临时填写」直接配餐，或者去个人中心建立档案后长期复用。
+              </div>
+              <div class="r-pet-links">
+                <router-link class="r-link" to="/profile">管理 / 新建宠物档案 →</router-link>
+              </div>
+            </template>
+
+            <template v-else>
+              <p class="r-hint">临时信息只用于这一次配餐，不会保存成宠物档案。</p>
+              <div class="r-form">
+                <label class="fld"><span>昵称（选填）</span><input v-model="tempPet.name" maxlength="30" placeholder="如：豆豆" /></label>
+                <label class="fld">
+                  <span>物种<b class="r-req">*</b></span>
+                  <select v-model="tempPet.species"><option>猫</option><option>狗</option><option>其他</option></select>
+                </label>
+                <label class="fld"><span>品种（选填）</span><input v-model="tempPet.breed" maxlength="50" placeholder="如：英短" /></label>
+                <label class="fld"><span>月龄（选填）</span><input v-model="tempPet.ageMonth" type="number" min="0" placeholder="如 30" /></label>
+                <label class="fld"><span>体重（kg）<b class="r-req">*</b></span><input v-model="tempPet.weightKg" type="number" min="0" step="0.1" placeholder="如 5.0" /></label>
+                <label class="fld">
+                  <span>绝育</span>
+                  <select v-model="tempPet.neutered">
+                    <option :value="1">已绝育</option><option :value="0">未绝育</option><option :value="2">不清楚</option>
+                  </select>
+                </label>
+                <label class="fld">
+                  <span>活动量</span>
+                  <select v-model="tempPet.activity">
+                    <option :value="1">低（多数时间睡觉）</option>
+                    <option :value="2">中等</option>
+                    <option :value="3">高（每天疯跑）</option>
+                  </select>
+                </label>
+              </div>
+              <div class="r-pet-links">
+                <button class="r-link" type="button" :disabled="savingTemp" @click="saveTempAsProfile">
+                  {{ savingTemp ? '保存中…' : '存为我的宠物档案' }}
+                </button>
+                <span class="r-hint">保存前需要填昵称；之后可在「个人中心 → 我的宠物」里编辑。</span>
+              </div>
+            </template>
+
             <div class="r-row r-row-wrap">
               <span class="r-label">目的</span>
               <button
@@ -534,6 +603,53 @@ onMounted(() => {
 .r-sec h4 { margin: 0; font-size: 14px; }
 .r-hint { margin: 0; font-size: 12px; color: var(--mkp-ink3); line-height: 1.7; }
 .r-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* 配餐对象：档案 / 临时填写 */
+.r-pet-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, .04);
+  align-self: flex-start;
+}
+.r-pet-tab {
+  border: none;
+  background: transparent;
+  color: var(--mkp-ink2);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all .18s ease;
+}
+.r-pet-tab.on { background: #fff; color: #18181b; box-shadow: 0 2px 8px rgba(0, 0, 0, .06); }
+.r-pet-links { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.r-link {
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: #2b5c96;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.r-link:disabled { opacity: .55; cursor: default; }
+.r-pet-empty {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .7);
+  border: 1px dashed rgba(0, 0, 0, .12);
+  font-size: 12px;
+  color: var(--mkp-ink2);
+  line-height: 1.7;
+}
+.r-req { color: #e4572e; margin-left: 2px; }
 
 .r-result { border-top: 1px dashed rgba(0,0,0,.1); padding-top: 16px; display: flex; flex-direction: column; gap: 12px; }
 .r-res-head { display: flex; align-items: center; justify-content: space-between; }

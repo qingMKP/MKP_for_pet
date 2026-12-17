@@ -111,7 +111,7 @@ const cards = [
   { to: '/market', label: '交易市场', sub: '寄养与出售信息', img: '/mkp/wall/w6.jpg', alt: '车里的柯基' },
   { to: '/recipe', label: '智能食谱', sub: '分享与 AI 配餐', img: '/mkp/wall/w8-labrador.jpg', alt: '拉布拉多的照片' },
   { to: '/assistant', label: '智能助手', sub: '向助手提问', img: '/mkp/wall/w4-husky.jpg', alt: '盖着毯子睡觉的哈士奇' },
-  { to: '/pet-service', label: '宠物服务', sub: '预约服务', img: '/mkp/wall/w5-bunny.jpg', alt: '戴着针织帽的白色兔子' }
+  { to: '/pet-service', label: '宠物服务', sub: '健康自查', img: '/mkp/wall/w5-bunny.jpg', alt: '戴着针织帽的白色兔子' }
 ]
 
 let dispose

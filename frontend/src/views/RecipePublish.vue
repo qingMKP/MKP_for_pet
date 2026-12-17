@@ -118,7 +118,6 @@ onMounted(async () => {
   try { library.value = (await getIngredientList()) || [] } catch { library.value = [] }
   try {
     profiles.value = (await getPetProfiles()) || []
-    if (profiles.value.length) profileId.value = profiles.value[0].id
   } catch { profiles.value = [] }
 
   const draft = sessionStorage.getItem('mkp.recipe.draft')
@@ -134,7 +133,8 @@ onMounted(async () => {
       form.value.steps = d.steps || ''
       form.value.portionG = d.portionG || ''
       form.value.mealsPerDay = d.mealsPerDay || 2
-      if (d.profileId) profileId.value = d.profileId
+      // AI 用临时宠物配餐时 profileId 为 null，不要退回默认选第一只宠物
+      if (Object.prototype.hasOwnProperty.call(d, 'profileId')) profileId.value = d.profileId || null
       return
     } catch { /* 草稿坏了就忽略 */ }
   }
@@ -197,13 +197,19 @@ onMounted(async () => {
             </label>
             <label class="fld"><span>每餐份量（g）</span><input v-model="form.portionG" type="number" min="0" placeholder="如 120" /></label>
             <label class="fld"><span>每日餐次</span><input v-model="form.mealsPerDay" type="number" min="1" max="6" /></label>
-            <label class="fld">
+            <div class="fld p-full">
               <span>关联宠物档案（可选，用于对照目标热量）</span>
               <select v-model="profileId">
                 <option :value="null">不关联</option>
                 <option v-for="p in profiles" :key="p.id" :value="p.id">{{ p.name }}（{{ p.weightKg }}kg）</option>
               </select>
-            </label>
+              <p class="p-hint p-pet-hint">
+                <template v-if="fromAi && !profileId">
+                  本次配方来自临时宠物信息，发布时不关联档案；想保留目标热量对照，请选一只档案。
+                </template>
+                <router-link to="/profile">管理宠物档案 →</router-link>
+              </p>
+            </div>
           </div>
         </section>
 
@@ -283,6 +289,8 @@ onMounted(async () => {
 .p-del:disabled { opacity: .4; cursor: not-allowed; }
 .p-add { align-self: flex-start; }
 .p-hint { margin: 0; font-size: 11.5px; color: var(--mkp-ink3); }
+.p-pet-hint { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 6px; line-height: 1.6; }
+.p-pet-hint a { color: #2b5c96; text-decoration: underline; text-underline-offset: 2px; }
 
 textarea { width: 100%; border: 1px solid rgba(0,0,0,.1); border-radius: 12px; padding: 10px 12px; font-family: inherit; font-size: 13px; line-height: 1.7; resize: vertical; }
 

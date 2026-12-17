@@ -26,13 +26,16 @@ public class PetAdviceService {
     private static final Logger log = LoggerFactory.getLogger(PetAdviceService.class);
 
     private static final String SYSTEM_PROMPT =
-            "你是一位资深的宠物饲养与健康管理专家，擅长根据宠物的物种、品种、年龄阶段和体重，"
-            + "结合它当前的具体表现，给出科学、实用、可落地的养护建议。请用中文回答，使用 Markdown 格式，条理清晰，避免空话套话。\n"
-            + "边界要求：\n"
-            + "1. 不做确诊、不给处方药名与剂量，拿不准就明确建议就医；\n"
-            + "2. 饮食只给原则（能吃/不能吃/少量多餐/暂停零食），不要给出具体的克数与热量配餐方案"
-            + "（配餐请引导用户使用「智能食谱」）；\n"
-            + "3. 必须给出可观察的「就医阈值」：出现哪些现象、持续多久就必须去医院。";
+            "你是一位资深的宠物健康自查助手。你的任务是根据用户提供的宠物信息（物种、品种、年龄阶段、体重、绝育、过敏/慢性病等）"
+            + "和它当前的具体异常表现，输出一份结构化的健康自查报告。请用中文回答，使用 Markdown 格式，条理清晰，避免空话套话。\n"
+            + "边界与要求：\n"
+            + "1. 只做健康自查梳理，不做确诊，不开处方药名与剂量；拿不准就明确建议就医；\n"
+            + "2. 必须紧扣用户描述的具体表现，不要写成通用养护科普；如果缺少关键信息（开始时间、频率/次数、精神食欲、排泄/呼吸等），"
+            + "在报告开头用一小段列出还需要补充的信息；\n"
+            + "3. 饮食只给原则（能吃/不能吃、少量多餐、暂停零食等），不要给出具体克数与热量配餐方案"
+            + "（具体配餐请引导用户使用「智能食谱」）；\n"
+            + "4. 必须给出可观察的「就医阈值」：出现哪些现象、持续多久就必须去医院；\n"
+            + "5. 你只处理宠物当前的健康表现；如果用户问的是找帖子、找寄养、平台操作或闲聊，简短说明边界并引导去「智能助手」。";
 
     private final DeepSeekClient deepSeekClient;
     private final PetProfileFeignClient petProfileFeignClient;
@@ -75,7 +78,7 @@ public class PetAdviceService {
         Integer gender = profile != null && profile.getGender() != null ? profile.getGender() : dto.getGender();
 
         StringBuilder sb = new StringBuilder();
-        sb.append("请根据以下宠物信息，给出该宠物当前阶段的养护建议：\n");
+        sb.append("请根据以下宠物信息和当前异常表现，生成一份结构化的健康自查报告（不是诊断）：\n");
         sb.append("- 物种：").append(nvl(species)).append("\n");
         sb.append("- 品种：").append(nvl(breed)).append("\n");
         sb.append("- 月龄：").append(ageMonth == null ? "未知" : ageMonth + " 个月").append("\n");

@@ -5,13 +5,14 @@ import MarkdownContent from '../components/MarkdownContent.vue'
 import '../assets/mkp/mkp.css'
 import '../assets/mkp/mkp-pages.css'
 import { getPetAdvice, getPetProfiles } from '../api'
-import { toast, toastError } from '../utils/toast'
+import { toastError } from '../utils/toast'
 
 /* ================================================================
-   宠物服务（桌面端）
-   - 左侧：宠物信息 + 症状描述（可点快捷提问）
-   - 右侧：大模型建议报告（POST /api/pet-service/advice）
-   - 合作医院预约暂为占位（等后端接口）
+   宠物服务（桌面端）· 健康自查节点
+   - 定位：针对这一只宠物「当前的具体异常表现」做结构化自查
+   - 左侧：宠物信息（可复用宠物档案）+ 当前表现
+   - 右侧：可能原因 / 家庭护理 / 就医阈值 / 饮食原则
+   - 与智能助手的分工：这里是一次性健康自查，不聊天、不检索社区或交易信息
    ================================================================ */
 const form = ref({
   species: '猫',
@@ -47,11 +48,28 @@ onMounted(async () => {
   }
 })
 
-const suggestions = ['如何科学喂养', '疫苗与驱虫安排', '常见疾病预防', '绝育注意事项']
+const suggestions = [
+  {
+    label: '呕吐 / 腹泻',
+    text: '昨天开始呕吐了 2 次，今天食欲下降、大便偏稀，精神比平时差，想了解可能原因、在家能做什么，以及什么情况必须就医。'
+  },
+  {
+    label: '食欲下降',
+    text: '最近两天不太吃东西，精神一般，没有呕吐，想自查可能的原因和需要重点观察的指标。'
+  },
+  {
+    label: '咳嗽 / 打喷嚏',
+    text: '最近偶尔咳嗽、打喷嚏，精神和食欲还可以，想了解可能的原因和家庭护理注意事项。'
+  },
+  {
+    label: '精神差 / 嗜睡',
+    text: '今天一直趴着不爱动，叫它反应也慢，食欲下降，想判断是否需要尽快就医。'
+  }
+]
 
 async function submit () {
   if (!form.value.extra.trim()) {
-    toastError('请描述你想咨询的问题')
+    toastError('请描述宠物当前的具体异常表现')
     return
   }
   loading.value = true
@@ -77,10 +95,6 @@ async function submit () {
 function useSuggestion (s) {
   form.value.extra = s
 }
-
-function notifyClinic () {
-  toast('合作医院预约接口尚未开放，先按建议观察，必要时尽快到院')
-}
 </script>
 
 <template>
@@ -95,8 +109,19 @@ function notifyClinic () {
       <div class="pg-wrap">
         <div class="svc-card glass">
           <div class="svc-head">
-            <h2>MKP 智能养宠顾问</h2>
-            <p>填写宠物信息与异常表现，获取大模型生成的喂养、健康与就医建议；需要到院时可直接联系合作医院。</p>
+            <span class="badge badge-amber">健康自查 · 不替代兽医诊断</span>
+            <h2>宠物健康自查</h2>
+            <p>
+              当宠物出现具体的不舒服表现时，用它生成一份结构化自查报告：
+              可能原因、现在能做的家庭护理、必须就医的阈值、饮食与生活注意事项。
+              它会结合宠物档案里的体重、绝育、过敏和慢性病；不做确诊，也不开药。
+            </p>
+            <div class="svc-scope">
+              <span class="scope-tag is-here"><b>这里</b>：针对当前症状 → 一次性自查报告</span>
+              <span class="scope-vs">vs</span>
+              <span class="scope-tag"><b>智能助手</b>：多轮问答、查知识库 / 社区 / 交易信息</span>
+              <router-link class="scope-link" to="/assistant">去智能助手 →</router-link>
+            </div>
           </div>
 
           <div class="svc-grid">
@@ -104,11 +129,11 @@ function notifyClinic () {
             <div class="svc-form glass-sub">
               <h4>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="4"/><path d="M12 8V5M9 3h6M8 14h.01M16 14h.01M12 17v-3"/></svg>
-                AI 智能症状自查
+                填写自查信息
               </h4>
 
               <div class="form-grid">
-                <label class="fld" style="grid-column: 1 / -1">
+                <div class="fld" style="grid-column: 1 / -1">
                   <span>选择宠物档案（推荐）</span>
                   <select v-model="profileId" @change="applyProfile">
                     <option :value="null">不选择，手动填写下面的信息</option>
@@ -117,9 +142,11 @@ function notifyClinic () {
                     </option>
                   </select>
                   <small class="arch-hint">
-                    档案里有体重、绝育、过敏与慢性病，建议会更有针对性；还没有档案可在「智能食谱」里建立。
+                    档案里有体重、绝育、过敏与慢性病，建议会更有针对性；还没有档案可在
+                    <router-link to="/profile">个人中心 → 我的宠物</router-link>
+                    里建立，也可以不选档案、直接手动填写下面的信息。
                   </small>
-                </label>
+                </div>
                 <label class="fld">
                   <span>物种</span>
                   <select v-model="form.species">
@@ -138,48 +165,52 @@ function notifyClinic () {
               </div>
 
               <label class="fld">
-                <span>想咨询什么？</span>
-                <textarea v-model="form.extra" rows="4" placeholder="例如：布偶猫 1 岁半，最近食欲不振、软便，精神一般，需要怎么调理？"></textarea>
+                <span>描述当前异常表现（必填）</span>
+                <textarea v-model="form.extra" rows="5" placeholder="请写清：什么时候开始、什么表现、频率/次数、精神和食欲有没有变化、是否呕吐/腹泻/咳嗽等。例如：昨天开始呕吐 2 次，今天不吃东西，精神比平时差。"></textarea>
               </label>
 
               <div class="sug">
-                <span>快捷提问</span>
-                <button v-for="s in suggestions" :key="s" class="chip" type="button" @click="useSuggestion(s)">{{ s }}</button>
+                <span>常见表现（点击填入，可再修改）</span>
+                <button v-for="s in suggestions" :key="s.label" class="chip" type="button" @click="useSuggestion(s.text)">{{ s.label }}</button>
               </div>
 
               <button class="btn btn-dark" type="button" style="width: 100%" :disabled="loading" @click="submit">
                 <span v-if="loading" class="sp is-light"></span>
                 <svg v-else width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9z"/></svg>
-                {{ loading ? '生成中…' : '获取建议' }}
+                {{ loading ? '自查中…' : '生成自查报告' }}
               </button>
             </div>
 
             <!-- 右：建议报告 -->
             <div class="svc-result glass-sub">
               <div class="r-head">
-                <span class="badge badge-amber">AI 建议报告</span>
-                <span class="acc">由大模型生成 · 仅供参考</span>
+                <span class="badge badge-amber">健康自查报告</span>
+                <span class="acc">由大模型生成 · 仅供自查参考</span>
               </div>
 
               <div class="r-body">
                 <div v-if="loading" class="pg-empty">
                   <span class="sp"></span>
-                  <p>正在为你生成建议…</p>
+                  <p>正在整理自查报告…</p>
                 </div>
                 <MarkdownContent v-else-if="result" class="advice" :content="result" />
                 <div v-else class="pg-empty">
                   <div class="ico" aria-hidden="true">🐾</div>
-                  <h4>还没有生成建议</h4>
-                  <p>填写左侧信息并提交，建议会显示在这里</p>
+                  <h4>还没有自查报告</h4>
+                  <p>填写左侧宠物信息和当前表现，点「生成自查报告」后显示在这里</p>
                 </div>
               </div>
 
-              <div class="clinic">
+              <div v-if="result" class="svc-follow">
+                <span>想针对报告继续追问，或查相关社区经验？</span>
+                <router-link to="/assistant">去智能助手 →</router-link>
+              </div>
+
+              <div class="clinic clinic-emergency">
                 <div>
-                  <b>附近 24h 合作诊所</b>
-                  <small>瑞派宠物医院（距您 1.2km）</small>
+                  <b>这些情况不要等自查结果</b>
+                  <small>呼吸困难、抽搐、误食毒物、大量出血、持续呕吐或无法排尿，请立即到线下医院。</small>
                 </div>
-                <button class="btn btn-sm btn-blue" type="button" @click="notifyClinic">预约绿色通道</button>
               </div>
             </div>
           </div>
@@ -189,7 +220,7 @@ function notifyClinic () {
 
     <footer class="m-page-foot">
       <div class="m-page-foot-inner">
-        <span>MKP PET COMMUNITY · 宠物服务</span>
+        <span>MKP PET COMMUNITY · 宠物服务 / 健康自查</span>
         <span>建议由大模型生成，仅供参考，不能替代面诊</span>
       </div>
     </footer>
@@ -198,20 +229,44 @@ function notifyClinic () {
 
 <style scoped>
 .svc-card { padding: 28px; display: flex; flex-direction: column; gap: 22px; }
-.svc-head { padding-bottom: 16px; border-bottom: 1px solid rgba(0, 0, 0, .06); max-width: 660px; }
+.svc-head { padding-bottom: 16px; border-bottom: 1px solid rgba(0, 0, 0, .06); max-width: 820px; }
+.svc-head .badge { margin-bottom: 10px; }
 .svc-head h2 { font-size: 20px; font-weight: 900; letter-spacing: -.01em; color: #18181b; }
 .svc-head p { margin: 5px 0 0; font-size: 12px; color: #71717a; line-height: 1.7; }
+.svc-scope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .6);
+  border: 1px solid rgba(0, 0, 0, .05);
+  font-size: 11.5px;
+  color: var(--mkp-ink2);
+}
+.scope-tag { display: inline-flex; align-items: center; gap: 2px; }
+.scope-tag.is-here b { color: #18181b; }
+.scope-vs { color: #a1a1aa; font-size: 10.5px; font-weight: 700; }
+.scope-link { margin-left: auto; color: #2b5c96; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
 .svc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
 .svc-form { padding: 22px; display: flex; flex-direction: column; gap: 14px; }
 .svc-form h4 { font-size: 13.5px; font-weight: 800; display: flex; align-items: center; gap: 8px; color: #18181b; }
 .svc-form h4 svg { color: var(--pg-amber-2); }
+.arch-hint { display: block; margin-top: 6px; font-size: 11px; line-height: 1.6; color: #a1a1aa; }
+.arch-hint a { color: #2b5c96; text-decoration: underline; text-underline-offset: 2px; }
 .svc-result { padding: 22px; display: flex; flex-direction: column; gap: 16px; background: linear-gradient(135deg, rgba(255, 251, 235, .75), rgba(239, 246, 255, .75)); border-color: rgba(253, 230, 138, .6); }
 .r-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .r-head .acc { font-size: 11px; color: #a1a1aa; }
 .r-body { min-height: 150px; }
 .advice { font-size: 12.5px; line-height: 1.8; color: #3f3f46; word-break: break-word; margin: 0; }
+.svc-follow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 11.5px; color: var(--mkp-ink3); }
+.svc-follow a { color: #2b5c96; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 .clinic { padding-top: 14px; border-top: 1px solid rgba(0, 0, 0, .06); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .clinic b { display: block; font-size: 12.5px; color: #18181b; }
 .clinic small { display: block; font-size: 11px; color: #a1a1aa; margin-top: 2px; }
+.clinic-emergency b { color: #b42318; }
+.clinic-emergency small { color: #9f5b55; line-height: 1.6; }
 @media (max-width: 1180px) { .svc-grid { grid-template-columns: 1fr; } }
 </style>

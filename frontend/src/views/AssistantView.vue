@@ -31,7 +31,7 @@ const userLine = computed(() => (user.value.role === 'ADMIN' ? '管理员 · 智
 
 /* 快捷提问：点击后填入输入框，可再编辑后发送 */
 const quickAsks = [
-  { icon: '🩺', label: '症状自查', q: '我家宠物最近状态不太对，帮我做个症状自查' },
+  { icon: '🥣', label: '喂养问答', q: '幼猫幼犬不同阶段应该怎么科学喂养？' },
   { icon: '🏠', label: '寄养定制', q: '我过几天要出差，帮我定制一个寄养方案' },
   { icon: '📍', label: '寻找附近寄养', q: '帮我在交易广场找找附近合适的寄养需求' }
 ]
@@ -294,10 +294,15 @@ onMounted(async () => {
       <section class="a-chat" aria-label="智能助手对话">
         <header class="a-chat-head">
           <span class="a-bot" aria-hidden="true"><AppIcon name="paw" :size="16" /></span>
-          <span class="a-chat-title">MKP 智能养宠顾问</span>
+          <span class="a-chat-title">MKP 智能助手</span>
           <span class="a-status" :class="{ 'is-busy': streaming }">
-            <i aria-hidden="true"></i>{{ streaming ? '正在思考…' : '在线诊疗中' }}
+            <i aria-hidden="true"></i>{{ streaming ? '正在回答…' : '在线 · 问答与检索' }}
           </span>
+          <router-link
+            class="a-scope-link"
+            to="/pet-service"
+            title="宠物有具体异常表现？去「宠物服务」做结构化健康自查"
+          >健康自查 →</router-link>
         </header>
 
         <div v-show="showQuick" class="a-quick" aria-label="快捷提问">
@@ -316,7 +321,12 @@ onMounted(async () => {
           <div v-if="!messages.length" class="a-welcome">
             <span class="a-welcome-mark" aria-hidden="true"><AppIcon name="bot" :size="26" /></span>
             <h3>{{ activeTitle }}</h3>
-            <p>宠物健康、寄养、喂养、领养等问题都可以问我，试试上面的快捷提问。</p>
+            <p>
+              喂养、寄养、领养、社区帖子和交易信息都可以问我，也可以让我帮你查知识库。
+              如果宠物现在有具体的异常表现，建议去
+              <router-link class="a-welcome-link" to="/pet-service">宠物服务 · 健康自查</router-link>
+              做结构化自查。
+            </p>
           </div>
 
           <div
@@ -615,6 +625,20 @@ onMounted(async () => {
 .a-status i { width: 6px; height: 6px; border-radius: 50%; background: var(--mkp-online); display: block; }
 .a-status.is-busy i { background: var(--mkp-star); animation: a-pulse 1.2s ease-in-out infinite; }
 @keyframes a-pulse { 50% { opacity: .3; } }
+.a-scope-link {
+  margin-left: auto;
+  flex: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #eef6ff;
+  border: 1px solid #d5e6f8;
+  color: #2b5c96;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: all .18s var(--mkp-ease);
+}
+.a-scope-link:hover { background: #e3f0ff; border-color: #b9d6f2; }
 
 .a-quick { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 20px 0; flex: none; }
 .a-chip {
@@ -646,7 +670,8 @@ onMounted(async () => {
   display: grid; place-items: center;
 }
 .a-welcome h3 { font-size: 16px; font-weight: 800; }
-.a-welcome p { font-size: 13px; color: var(--mkp-ink3); }
+.a-welcome p { font-size: 13px; color: var(--mkp-ink3); line-height: 1.7; }
+.a-welcome-link { color: #2b5c96; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 
 /* 消息 */
 .a-msg { display: flex; gap: 10px; max-width: 100%; }

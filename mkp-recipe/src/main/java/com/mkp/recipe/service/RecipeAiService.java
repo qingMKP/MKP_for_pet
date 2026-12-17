@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mkp.common.dto.IngredientSuggestionVO;
 import com.mkp.common.dto.RecipeAiRequestDTO;
 import com.mkp.common.dto.RecipeAiResultVO;
+import com.mkp.common.dto.RecipeAiTempProfileDTO;
 import com.mkp.common.dto.RecipeIngredientDetailVO;
 import com.mkp.common.dto.RecipeIngredientItem;
 import com.mkp.common.dto.RecipeNutritionVO;
@@ -110,10 +111,13 @@ public class RecipeAiService {
         if (!enabled) {
             return R.fail("AI 配餐功能未开启，可以手动填写食谱");
         }
-        if (req == null || req.getProfileId() == null) {
-            return R.fail("请先选择一只宠物（AI 配餐需要体重与绝育信息）");
+        if (req == null || (req.getProfileId() == null && req.getTempProfile() == null)) {
+            return R.fail("请选择一只宠物档案，或填写临时宠物信息");
         }
-        PetProfile profile = petProfileService.getOwned(userId, req.getProfileId());
+        // 优先使用保存的档案；没有档案 id 时用临时信息，且绝不写库
+        PetProfile profile = req.getProfileId() != null
+                ? petProfileService.getOwned(userId, req.getProfileId())
+                : fromTempProfile(req.getTempProfile());
         if (profile.getWeightKg() == null || profile.getWeightKg().signum() <= 0) {
             return R.fail("宠物档案缺少体重，无法计算每日热量");
         }
@@ -216,6 +220,35 @@ public class RecipeAiService {
                 : "AI 多次输出未达标，已改为按营养规则生成的方案，请手动调整");
         fillExistingInfo(fallback, onlyExisting, owned, ignored, target, library, profile.getSpecies());
         return R.ok(fallback);
+    }
+
+    /** 把临时表单转成一个“不落库的宠物档案”，后面的营养计算和提示词不用区分来源 */
+    private PetProfile fromTempProfile(RecipeAiTempProfileDTO temp) {
+        if (temp == null) {
+            throw new BizException("请填写临时宠物信息");
+        }
+        String species = temp.getSpecies() == null ? "" : temp.getSpecies().trim();
+        if (species.isEmpty()) {
+            throw new BizException("请选择宠物的物种");
+        }
+        if (temp.getWeightKg() == null || temp.getWeightKg().signum() <= 0) {
+            throw new BizException("请填写正确体重（kg），营养计算必需");
+        }
+        if (temp.getWeightKg().compareTo(BigDecimal.valueOf(100)) > 0) {
+            throw new BizException("体重看起来不太对，请填写 100kg 以内的数值");
+        }
+        PetProfile profile = new PetProfile();
+        String name = temp.getName() == null ? "" : temp.getName().trim();
+        profile.setName(name.isEmpty() ? "临时宠物" : name);
+        profile.setSpecies(species);
+        profile.setBreed(temp.getBreed());
+        profile.setAgeMonth(temp.getAgeMonth() == null ? 0 : Math.max(0, temp.getAgeMonth()));
+        profile.setWeightKg(temp.getWeightKg());
+        profile.setNeutered(temp.getNeutered() == null ? 2 : temp.getNeutered());
+        profile.setActivity(temp.getActivity() == null ? 2 : temp.getActivity());
+        profile.setAllergies(temp.getAllergies());
+        profile.setDiseases(temp.getDiseases());
+        return profile;
     }
 
     /** 把「份量不合理」并入营养结论：它同样会让方案不可执行，因此直接判不达标 */
